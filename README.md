@@ -1,14 +1,22 @@
-# Blood Storm Timer
+# Freeze Storm Timer
 
 An unofficial browser-based Division 2 weather timer. Runs directly in desktop and mobile browsers, including Chrome and Safari on iPhone. No download, installation, build step, or dependencies required.
 
-## Cycle
+## Freeze Storm update
+
+Updated for the Polar Light event and The Freeze. The default 16-minute downtime and 8-minute storm (6-minute buildup + 2-minute Freeze) are carried over from the earlier timer and are **not confirmed Freeze event timings**. Adjust the two duration settings and resynchronize to your observed weather.
+
+Official event details: https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/3uzDeXIWYA8ppeSIcmr0md/tuy8s41-polar-light-event-central-park-updates-more
+
+[Open the timer](https://goofysgb.github.io/blood-storm-timer/)
+
+## Default estimated cycle
 
 - **Light Fog / downtime:** 16 minutes.
-- **Rain period:** 8 minutes total: **6 minutes Heavy Storm**, then **2 minutes Blood Storm / Red Rain**.
+- **Rain period:** 8 minutes total: **6 minutes Heavy Storm**, then **2 minutes Freeze Storm / The Freeze**.
 - The complete **24-minute loop** repeats automatically.
 
-The main clock counts downtime and then the full rain period. The phase display counts Heavy Storm and Blood Storm only during rain.
+The main clock counts downtime and then the full rain period. The phase display counts Heavy Storm and Freeze Storm only during rain.
 
 ## Run from GitHub Pages
 
@@ -33,7 +41,7 @@ Then open http://localhost:8000.
 - **Reset:** clear synchronization.
 - **Rain period started now:** synchronize to the start of Heavy Storm.
 - **Rain period ended now:** synchronize to the start of Light Fog.
-- Edit **Time between rain** and **Rain period** in Cycle Settings. Rain edits preserve the 6:2 Heavy / Blood proportion and restart the current phase.
+- Edit **Time between rain** and **Rain period** in Cycle Settings. Rain edits preserve the 6:2 Heavy / Freeze proportion and restart the current phase.
 
 Settings and progress are saved in the current browser on this device. Optional sound and notification alerts require the page open and device awake. Browser restrictions may prevent or delay alerts. Approximate 10-second visual fades are included within phase timing.
 

@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Blood Storm Timer",
-  "short_name": "Blood Storm",
+  "name": "Freeze Storm Timer",
+  "short_name": "Freeze Storm",
   "description": "Repeating Division 2 rain, fog, and heavy storm timer.",
   "start_url": "/",
   "scope": "/",
