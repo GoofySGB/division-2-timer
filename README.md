@@ -23,3 +23,7 @@ Open index.html or serve this folder with `python3 -m http.server 8000`. No buil
 [Official Polar Light event details](https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/3uzDeXIWYA8ppeSIcmr0md/tuy8s41-polar-light-event-central-park-updates-more)
 
 This unofficial timer uses configured estimates and does not read game state. Not affiliated with Ubisoft.
+
+## Keep screen awake
+
+Enabled by default while the timer runs. Keep the timer tab visible. Stop, Reset, unchecking the option, or hiding the page releases the screen wake lock. Returning to a visible running timer requests it again. Requires a supported browser and HTTPS; battery saver and system policy may block it. The app shows whether screen awake is active.
