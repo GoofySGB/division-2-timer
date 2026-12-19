@@ -6,7 +6,7 @@ if(state.freezePresetVersion!==1){state.freeze=480000;state.freezePresetVersion=
 function fmt(ms){const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function phaseAt(now){const elapsed=Math.max(0,now-state.anchor);if(state.freeze===null){if(state.first==='freeze')return{phase:'freeze',elapsed,remaining:null,index:0};return elapsed<state.cooldown?{phase:'cooldown',elapsed,remaining:state.cooldown-elapsed,index:0}:{phase:'freeze',elapsed:elapsed-state.cooldown,remaining:null,index:1}}const total=state.cooldown+state.freeze,offset=elapsed%total,firstLength=state[state.first],second=state.first==='freeze'?'cooldown':'freeze',phase=offset<firstLength?state.first:second,inPhase=offset<firstLength?offset:offset-firstLength;return{phase,elapsed:inPhase,remaining:state[phase]-inPhase,index:Math.floor(elapsed/total)*2+(offset<firstLength?0:1)}}
 function audioTimeout(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
-function audioProblem(){const message='Audio could not start. Tap Enable / test sound. If using Discord, open the timer in Safari or Chrome.';$('audioStatus').textContent=message;$('audioRetry').hidden=false}
+function audioProblem(){const message='Audio could not start. Tap Enable sound. If using Discord, open the timer in Safari or Chrome.';$('audioStatus').textContent=message;$('audioRetry').hidden=false}
 function audioOkay(){ $('audioStatus').textContent='';$('audioRetry').hidden=true }
 function unlock(){try{
   if(!audio||audio.state==='closed'){audio=new (window.AudioContext||window.webkitAudioContext)();voiceBuffers.clear();soundUntil=0}
@@ -15,7 +15,7 @@ function unlock(){try{
   if(navigator.userActivation?.isActive){const prime=audio.createBufferSource();prime.buffer=audio.createBuffer(1,1,audio.sampleRate);prime.connect(audio.destination);prime.onended=()=>prime.disconnect();prime.start()}
   prepareVoice().catch(()=>{});
 }catch{}}
-let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0,voicePlayer=null,preferMedia=false;
+let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0,voicePlayer=null,preferMedia=false,pendingAutoVoice=null,deliveringAuto=false;
 const voiceBuffers=new Map();
 function stopVoice(){if(voiceSource){try{voiceSource.stop()}catch{}voiceSource=null}if(voicePlayer){try{voicePlayer.pause();voicePlayer.currentTime=0}catch{}}}
 const voiceURL=name=>'assets/voice/'+name+(['storm-start','storm-end','two-start','two-end'].includes(name)?'.mp3?v=original-1':'.wav?v=custom-voice-3');
@@ -25,6 +25,25 @@ function mediaVoice(name,request){
   voicePlayer.pause();voicePlayer.src=voiceURL(name);voicePlayer.volume=Math.min(1,Math.max(0,state.volume/100));
   // play() runs immediately when called by the explicit retry/test button.
   return audioTimeout(Promise.resolve(voicePlayer.play()),7000,'Voice playback blocked').then(()=>request===voiceRequest);
+}
+
+function primeMedia(){
+  if(!state.sound||preferMedia)return;
+  voicePlayer ||= $('voicePlayer')||new Audio();
+  voicePlayer.src='assets/voice/unlock.wav?v=1';
+  preferMedia=true;
+  Promise.resolve(voicePlayer.play()).catch(()=>{if(voicePlayer.src.includes('unlock.wav')){preferMedia=false;audioProblem()}});
+}
+async function deliverAutoVoice(force=false){
+  const job=pendingAutoVoice;
+  if(!job||!state.sound||deliveringAuto||state.anchor===null||state.pausedAt!==null||job.attempted&&!force)return;
+  const phase=phaseAt(Date.now());
+  if(phase.index!==job.phase){pendingAutoVoice=null;return}
+  job.attempted=true;deliveringAuto=true;
+  try{const warning=job.remaining!==null,remaining=warning?phase.remaining:120000;
+    const phrase=warning?(remaining>=115000?'Two minutes':'Less than two minutes')+(phase.phase==='cooldown'?' until The Freeze starts.':' until The Freeze ends.'):job.spoken;
+    if(await speakWarning(remaining??120000,phrase)){if(pendingAutoVoice===job)pendingAutoVoice=null}
+  }finally{deliveringAuto=false;if(pendingAutoVoice&&pendingAutoVoice!==job)deliverAutoVoice()}
 }
 
 async function beep(){
@@ -72,31 +91,48 @@ async function speakWarning(remaining=120000,phrase=null,direct=false){
   const name=phrase==='The Freeze is starting.'?'storm-start':phrase==='The Freeze has ended. Cooldown begins.'?'storm-end':(remaining>=115000?'two-':'less-')+(phrase?.includes('starts')?'start':'end');
   stopVoice();
   try{
-    if(direct){if(await mediaVoice(name,request))audioOkay();return}
-    if(preferMedia){try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return}}catch{}}
+    if(direct){if(await mediaVoice(name,request)){audioOkay();return true}return false}
+    if(preferMedia){try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return true}}catch{}}
     unlock();if(!audio)throw new Error('Audio unavailable');
     const [buffer]=await Promise.all([loadVoice(name),audioTimeout(audio.resume(),3000,'Audio blocked')]);
     if(request!==voiceRequest)return;
     if(audio.state!=='running')throw new Error('Audio blocked');
     const source=audio.createBufferSource(),gain=audio.createGain();source.buffer=buffer;gain.gain.value=Math.min(1,Math.max(0,state.volume/100));source.connect(gain);gain.connect(audio.destination);
     source.onended=()=>{source.disconnect();gain.disconnect();if(voiceSource===source)voiceSource=null};
-    voiceSource=source;source.start();voiceReady=true;audioOkay();
+    voiceSource=source;source.start();voiceReady=true;audioOkay();return true;
   }catch{
     if(request!==voiceRequest)return;
-    if(!direct)try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return}}catch{}
+    if(!direct)try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return true}}catch{}
     if(request!==voiceRequest)return;
-    voiceReady=false;audioProblem();beep();
+    voiceReady=false;audioProblem();beep();return false;
   }
 }
 
-function alertUser(message,warningRemaining=null,spoken=null){$('notice').textContent=message;if(state.sound){if(state.voiceWarning&&(warningRemaining!==null||spoken))speakWarning(warningRemaining??120000,spoken);else beep()}if(notificationOn&&'Notification'in window&&Notification.permission==='granted')try{new Notification('Division 2 Timer',{body:message})}catch{}}
+function alertUser(message,warningRemaining=null,spoken=null){
+ $('notice').textContent=message;
+ if(state.sound){if(state.voiceWarning&&(warningRemaining!==null||spoken)){
+   pendingAutoVoice={phase:phaseAt(Date.now()).index,remaining:warningRemaining,spoken,attempted:false};deliverAutoVoice();
+ }else beep()}
+ if(notificationOn&&'Notification'in window&&Notification.permission==='granted')try{new Notification('Division 2 Timer',{body:message})}catch{}
+}
+function processAlerts(p){
+ const changed=lastPhase!==null&&lastPhase!==p.index;
+ const inWarning=p.remaining!==null&&p.remaining<=120000;
+ const key=p.index+':'+state.sound+':'+notificationOn;
+ // A delayed render can see both boundaries at once; announce the current warning
+ // instead of starting two clips which immediately cancel each other.
+ if(changed&&!inWarning)alertUser(p.phase==='freeze'?'The Freeze is expected to start. Resync to observed weather.':'The Freeze timer ended. Cooldown begins; watch for a possible nearby boss.',null,p.phase==='freeze'?'The Freeze is starting.':'The Freeze has ended. Cooldown begins.');
+ if(inWarning&&warned!==key){warned=key;alertUser((p.phase==='cooldown'?'The Freeze is expected to start in ':'The Freeze is expected to end in ')+fmt(p.remaining)+'.',p.remaining,(p.remaining>=115000?'Two minutes':'Less than two minutes')+(p.phase==='cooldown'?' until The Freeze starts.':' until The Freeze ends.'))}
+ lastPhase=p.index;
+}
 
-function sync(phase){unlock();state.anchor=Date.now();state.first=phase;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent=phase==='freeze'?'Synchronized to The Freeze starting now.':'Synchronized to the cooldown starting now.';if(phase==='freeze'&&state.sound&&state.voiceWarning)speakWarning(120000,'The Freeze is starting.');render()}
+
+function sync(phase){pendingAutoVoice=null;unlock();state.anchor=Date.now();state.first=phase;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent=phase==='freeze'?'Synchronized to The Freeze starting now.':'Synchronized to the cooldown starting now.';if(phase==='freeze'&&state.sound&&state.voiceWarning)speakWarning(120000,'The Freeze is starting.');render()}
 $('rain').onclick=()=>sync('freeze');$('dry').onclick=()=>sync('cooldown');
 $('start').onclick=()=>{unlock();if(state.anchor===null){sync('cooldown');return}if(state.pausedAt!==null){state.anchor+=Date.now()-state.pausedAt;state.pausedAt=null;save();render()}};
-$('stop').onclick=()=>{if(state.anchor===null||state.pausedAt!==null)return;state.pausedAt=Date.now();save();render()};
-$('reset').onclick=()=>{state.anchor=null;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent='Reset. Sync to the next observed Freeze start or end.';render()};
-$('settings').onsubmit=e=>{e.preventDefault();const cooldown=(Number($('dryMin').value)*60+Number($('drySec').value))*1000,empty=$('rainMin').value===''&&$('rainSec').value==='',freeze=empty?null:(Number($('rainMin').value)*60+Number($('rainSec').value))*1000;if(!Number.isFinite(cooldown)||cooldown<1000||(freeze!==null&&(!Number.isFinite(freeze)||freeze<1000))){$('saved').textContent='Durations must be at least 1 second. Leave both Freeze fields blank for elapsed-time mode.';return}const phase=state.anchor===null?'cooldown':phaseAt(state.pausedAt??Date.now()).phase;Object.assign(state,{cooldown,freeze});if(state.anchor!==null){state.anchor=Date.now();state.first=phase;if(state.pausedAt!==null)state.pausedAt=state.anchor}lastPhase=null;warned=null;save();$('saved').textContent=freeze===null?'Saved. Mark when The Freeze ends to begin the cooldown.':'Saved. Cooldown and Freeze countdowns repeat automatically. Current phase restarted.';render()};
+$('stop').onclick=()=>{if(state.anchor===null||state.pausedAt!==null)return;state.pausedAt=Date.now();pendingAutoVoice=null;voiceRequest++;stopVoice();save();render()};
+$('reset').onclick=()=>{pendingAutoVoice=null;voiceRequest++;stopVoice();state.anchor=null;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent='Reset. Sync to the next observed Freeze start or end.';render()};
+$('settings').onsubmit=e=>{e.preventDefault();const cooldown=(Number($('dryMin').value)*60+Number($('drySec').value))*1000,empty=$('rainMin').value===''&&$('rainSec').value==='',freeze=empty?null:(Number($('rainMin').value)*60+Number($('rainSec').value))*1000;if(!Number.isFinite(cooldown)||cooldown<1000||(freeze!==null&&(!Number.isFinite(freeze)||freeze<1000))){$('saved').textContent='Durations must be at least 1 second. Leave both Freeze fields blank for elapsed-time mode.';return}pendingAutoVoice=null;voiceRequest++;stopVoice();const phase=state.anchor===null?'cooldown':phaseAt(state.pausedAt??Date.now()).phase;Object.assign(state,{cooldown,freeze});if(state.anchor!==null){state.anchor=Date.now();state.first=phase;if(state.pausedAt!==null)state.pausedAt=state.anchor}lastPhase=null;warned=null;save();$('saved').textContent=freeze===null?'Saved. Mark when The Freeze ends to begin the cooldown.':'Saved. Cooldown and Freeze countdowns repeat automatically. Current phase restarted.';render()};
 state.soundStyle=['blizzard','chime'].includes(state.soundStyle)?state.soundStyle:'blizzard';
 state.volume=Number.isFinite(state.volume)?Math.min(100,Math.max(0,state.volume)):100;
 $('alertVolume').value=state.volume;$('volumeValue').textContent=state.volume+'%';
@@ -105,7 +141,7 @@ state.voiceWarning=true;
 $('sound').checked=state.sound;
 $('sound').onchange=()=>{
   state.sound=$('sound').checked;save();
-  if(state.sound){unlock();beep()}else{voiceRequest++;stopVoice();audioOkay()}
+  if(state.sound){unlock();primeMedia();beep();render()}else{pendingAutoVoice=null;voiceRequest++;stopVoice();audioOkay()}
 };
 for(const [id,phrase] of [
   ['testTwoStart','Two minutes until The Freeze starts.'],
@@ -113,12 +149,12 @@ for(const [id,phrase] of [
   ['testTwoEnd','Two minutes until The Freeze ends.'],
   ['testStormEnd','The Freeze has ended. Cooldown begins.']
 ]) $(id).onclick=()=>{unlock();speakWarning(120000,phrase,true)};
-document.addEventListener('pointerup',()=>{if(state.sound&&(!audio||audio.state!=='running'))unlock()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.sound)unlock()});
+document.addEventListener('pointerup',()=>{if(state.sound){if(!audio||audio.state!=='running')unlock();primeMedia();deliverAutoVoice(true)}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(state.sound)unlock();render();deliverAutoVoice(true)}});
 voicePlayer=$('voicePlayer');voicePlayer.volume=state.volume/100;
-$('voicePlayer').addEventListener('play',()=>{preferMedia=true;state.sound=true;$('sound').checked=true;save();audioOkay()});
+$('voicePlayer').addEventListener('play',()=>{preferMedia=true;audioOkay()});
 $('voicePlayer').addEventListener('error',()=>audioProblem());
-$('audioRetry').onclick=()=>{state.sound=true;$('sound').checked=true;save();$('audioStatus').textContent='Testing the two-minute start voice alert…';speakWarning(120000,'Two minutes until The Freeze starts.',true)};
+$('audioRetry').onclick=()=>{state.sound=true;$('sound').checked=true;save();if(pendingAutoVoice){preferMedia=true;deliverAutoVoice(true)}else{primeMedia();unlock();audioOkay();render()}};
 notificationOn=!!state.notifications&&'Notification' in window&&Notification.permission==='granted';
 $('notifications').checked=notificationOn;
 $('notifications').onchange=async()=>{
@@ -138,5 +174,5 @@ function renderTransition(active,p,paused){
   if(countdown)$('weatherDescription').textContent=p.phase==='cooldown'?'The Freeze is expected to start within two minutes.':'The Freeze is expected to end within two minutes. Cooldown follows.';
 }
 
-function render(){const active=state.anchor!==null,paused=state.pausedAt!==null,p=active?phaseAt(state.pausedAt??Date.now()):null,freezing=active&&p.phase==='freeze';document.body.dataset.weather=active?(freezing?'freeze':'cooldown'):'idle';$('start').disabled=active&&!paused;$('stop').disabled=!active||paused;$('reset').disabled=!active;$('mode').textContent=state.freeze===null?'FREEZE DURATION NOT SET':fmt(state.cooldown+state.freeze)+' LOOP';$('status').textContent=!active?'AWAITING SYNC':(paused?'STOPPED · ':'')+(freezing?'THE FREEZE':'COOLDOWN');$('label').textContent=!active?'Sync to the weather in your session.':freezing?(p.remaining===null?'The Freeze elapsed':'The Freeze ends in'):'Next Freeze estimated in';$('clock').textContent=!active?'--:--':fmt(p.remaining===null?p.elapsed:p.remaining);$('weatherName').textContent=freezing?'The Freeze (Blizzard)':'Clear Skies & Fog';$('weatherDescription').textContent='';$('weatherStages').replaceChildren();$('rainCountdown').textContent=state.freeze===null?'Set a Freeze duration to enable a repeating countdown for both phases.':'Repeats automatically using your configured durations.';$('dryLive').textContent=fmt(active?(freezing?0:p.remaining):state.cooldown);$('rainLive').textContent=freezing?fmt(p.remaining===null?p.elapsed:p.remaining):state.freeze===null?'--:--':fmt(state.freeze);$('dryLiveStatus').textContent=!active?'Ready':freezing?'Complete':paused?'Stopped':'Counting down';$('rainLiveStatus').textContent=freezing?(paused?'Stopped':p.remaining===null?'Elapsed time':'Counting down'):state.freeze===null?'Set duration or track elapsed':'Waiting';$('dryLiveRow').classList.toggle('counting',active&&!freezing);$('rainLiveRow').classList.toggle('counting',freezing);$('progress').style.width=active&&p.remaining!==null?(p.elapsed/state[p.phase]*100)+'%':'0%';$('cycle').textContent=state.freeze===null?'Manual Freeze end':'Repeats automatically';document.title=active?$('clock').textContent+' · '+(freezing?'The Freeze':'Cooldown'):'Division 2 Timer';renderTransition(active,p,paused);if(active&&!paused){if(lastPhase!==null&&lastPhase!==p.index)alertUser(freezing?'The Freeze is expected to start. Resync to observed weather.':'The Freeze timer ended. Cooldown begins; watch for a possible nearby boss.',null,freezing?'The Freeze is starting.':'The Freeze has ended. Cooldown begins.');if(p.remaining!==null&&p.remaining<=120000&&warned!==p.index){warned=p.index;alertUser((p.phase==='cooldown'?'The Freeze is expected to start in ':'The Freeze is expected to end in ')+fmt(p.remaining)+'.',p.remaining,(p.remaining>=115000?'Two minutes':'Less than two minutes')+(p.phase==='cooldown'?' until The Freeze starts.':' until The Freeze ends.'))}lastPhase=p.index}}
+function render(){const active=state.anchor!==null,paused=state.pausedAt!==null,p=active?phaseAt(state.pausedAt??Date.now()):null,freezing=active&&p.phase==='freeze';document.body.dataset.weather=active?(freezing?'freeze':'cooldown'):'idle';$('start').disabled=active&&!paused;$('stop').disabled=!active||paused;$('reset').disabled=!active;$('mode').textContent=state.freeze===null?'FREEZE DURATION NOT SET':fmt(state.cooldown+state.freeze)+' LOOP';$('status').textContent=!active?'AWAITING SYNC':(paused?'STOPPED · ':'')+(freezing?'THE FREEZE':'COOLDOWN');$('label').textContent=!active?'Sync to the weather in your session.':freezing?(p.remaining===null?'The Freeze elapsed':'The Freeze ends in'):'Next Freeze estimated in';$('clock').textContent=!active?'--:--':fmt(p.remaining===null?p.elapsed:p.remaining);$('weatherName').textContent=freezing?'The Freeze (Blizzard)':'Clear Skies & Fog';$('weatherDescription').textContent='';$('weatherStages').replaceChildren();$('rainCountdown').textContent=state.freeze===null?'Set a Freeze duration to enable a repeating countdown for both phases.':'Repeats automatically using your configured durations.';$('dryLive').textContent=fmt(active?(freezing?0:p.remaining):state.cooldown);$('rainLive').textContent=freezing?fmt(p.remaining===null?p.elapsed:p.remaining):state.freeze===null?'--:--':fmt(state.freeze);$('dryLiveStatus').textContent=!active?'Ready':freezing?'Complete':paused?'Stopped':'Counting down';$('rainLiveStatus').textContent=freezing?(paused?'Stopped':p.remaining===null?'Elapsed time':'Counting down'):state.freeze===null?'Set duration or track elapsed':'Waiting';$('dryLiveRow').classList.toggle('counting',active&&!freezing);$('rainLiveRow').classList.toggle('counting',freezing);$('progress').style.width=active&&p.remaining!==null?(p.elapsed/state[p.phase]*100)+'%':'0%';$('cycle').textContent=state.freeze===null?'Manual Freeze end':'Repeats automatically';document.title=active?$('clock').textContent+' · '+(freezing?'The Freeze':'Cooldown'):'Division 2 Timer';renderTransition(active,p,paused);if(active&&!paused)processAlerts(p)}
 render();setInterval(render,250);
