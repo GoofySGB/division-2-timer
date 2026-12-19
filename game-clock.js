@@ -33,14 +33,16 @@
     $('gameSunset').textContent = 'Sunset ' + formatTime(state.night);
     const synced = state.anchor !== null;
     if (!synced) {
-      $('gameClockTime').textContent = '--:--'; $('gameClockPhase').textContent = 'AWAITING SYNC'; $('gameClockNext').textContent = 'Enter the current time shown in your game.'; $('gameClockReset').disabled = true; return;
+      $('gameClockTime').textContent = '--:--'; $('gameClockPhase').textContent = 'AWAITING SYNC'; $('gameClockIcon').textContent = ''; $('gameClockNext').textContent = 'Enter the current time shown in your game.'; $('gameClockReset').disabled = true; return;
     }
     const position = positionAt(Date.now()), minutes = fromPosition(position);
     const day = wrap(minutes - state.day, 1440) < wrap(state.night - state.day, 1440);
     const target = day ? state.night : state.day;
     const seconds = Math.ceil(wrap(toPosition(target) - position, 1) * state.cycle * 60);
     $('gameClockTime').textContent = formatTime(minutes);
-    $('gameClockPhase').textContent = day ? '☀ DAY' : '☾ NIGHT';
+    $('gameClockIcon').textContent = day ? '☀' : '☾';
+    $('gameClockIcon').dataset.period = day ? 'day' : 'night';
+    $('gameClockPhase').textContent = day ? 'DAY' : 'NIGHT';
     $('gameClockPhase').dataset.period = day ? 'day' : 'night';
     $('gameClockNext').textContent = (day ? 'Sunset' : 'Sunrise') + ' at ' + formatTime(target) + ' · about ' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0') + ' real time remaining';
     $('gameClockReset').disabled = false;
