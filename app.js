@@ -82,6 +82,12 @@ $('sound').onchange=()=>{
   state.sound=$('sound').checked;save();
   if(state.sound){unlock();beep()}else{voiceRequest++;if(voiceSource){try{voiceSource.stop()}catch{}}}
 };
+for(const [id,phrase] of [
+  ['testTwoStart','Two minutes until The Freeze starts.'],
+  ['testStormStart','The Freeze is starting.'],
+  ['testTwoEnd','Two minutes until The Freeze ends.'],
+  ['testStormEnd','The Freeze has ended. Cooldown begins.']
+]) $(id).onclick=()=>{unlock();speakWarning(120000,phrase)};
 document.addEventListener('pointerdown',()=>{if(state.sound)unlock()},{once:true});
 notificationOn=!!state.notifications&&'Notification' in window&&Notification.permission==='granted';
 $('notifications').checked=notificationOn;

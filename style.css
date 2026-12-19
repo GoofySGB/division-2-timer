@@ -33,3 +33,5 @@ body[data-weather="cooldown"] #clock{color:#f2f5f7}body[data-weather="freeze"] #
 .weather-current strong{font-size:clamp(20px,2.2vw,24px);line-height:1.25;flex:1;min-width:0}.weather p{font-size:15px;line-height:1.6;margin:12px 0 0}.weather .eyebrow{font-size:11px}.weather #weatherFade{font-size:11px;line-height:1.5;text-align:right}.weather>.row{flex-wrap:wrap;gap:8px}.weather-current{margin-top:12px}@media(max-width:420px){.weather-current strong{font-size:20px}.weather p{font-size:14px}}
 
 #weatherDescription:empty{display:none}
+
+.voice-tests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 24px}.voice-tests button{font-size:12px;line-height:1.5;min-height:44px}@media(max-width:750px){.voice-tests{grid-template-columns:repeat(2,minmax(0,1fr))}}
