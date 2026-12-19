@@ -5,14 +5,32 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 if(state.freezePresetVersion!==1){state.freeze=480000;state.freezePresetVersion=1;save()}
 function fmt(ms){const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function phaseAt(now){const elapsed=Math.max(0,now-state.anchor);if(state.freeze===null){if(state.first==='freeze')return{phase:'freeze',elapsed,remaining:null,index:0};return elapsed<state.cooldown?{phase:'cooldown',elapsed,remaining:state.cooldown-elapsed,index:0}:{phase:'freeze',elapsed:elapsed-state.cooldown,remaining:null,index:1}}const total=state.cooldown+state.freeze,offset=elapsed%total,firstLength=state[state.first],second=state.first==='freeze'?'cooldown':'freeze',phase=offset<firstLength?state.first:second,inPhase=offset<firstLength?offset:offset-firstLength;return{phase,elapsed:inPhase,remaining:state[phase]-inPhase,index:Math.floor(elapsed/total)*2+(offset<firstLength?0:1)}}
-function unlock(){try{audio ||=new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{});prepareVoice().catch(()=>{})}catch{}}
-let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0;
+function audioTimeout(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+function audioProblem(){const message='Audio could not start. Tap Enable / test sound. If using Discord, open the timer in Safari or Chrome.';$('audioStatus').textContent=message;$('audioRetry').hidden=false}
+function audioOkay(){ $('audioStatus').textContent='';$('audioRetry').hidden=true }
+function unlock(){try{
+  if(!audio||audio.state==='closed'){audio=new (window.AudioContext||window.webkitAudioContext)();voiceBuffers.clear();soundUntil=0}
+  // Resume and prime during the tap, before any voice download is awaited.
+  audio.resume().catch(()=>{});
+  if(navigator.userActivation?.isActive){const prime=audio.createBufferSource();prime.buffer=audio.createBuffer(1,1,audio.sampleRate);prime.connect(audio.destination);prime.onended=()=>prime.disconnect();prime.start()}
+  prepareVoice().catch(()=>{});
+}catch{}}
+let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0,voicePlayer=null;
 const voiceBuffers=new Map();
+function stopVoice(){if(voiceSource){try{voiceSource.stop()}catch{}voiceSource=null}if(voicePlayer){try{voicePlayer.pause();voicePlayer.currentTime=0}catch{}}}
+function mediaVoice(name,request){
+  if(request!==voiceRequest)return Promise.resolve(false);
+  voicePlayer ||= new Audio();voicePlayer.preload='auto';voicePlayer.setAttribute('playsinline','');
+  voicePlayer.pause();voicePlayer.src='assets/voice/'+name+'.wav?v=custom-voice-3';voicePlayer.volume=Math.min(1,Math.max(0,state.volume/100));
+  // play() runs immediately when called by the explicit retry/test button.
+  return audioTimeout(Promise.resolve(voicePlayer.play()),7000,'Voice playback blocked').then(()=>request===voiceRequest);
+}
 
 async function beep(){
   unlock(); if(!audio)return;
   try{
-    await audio.resume();
+    await audioTimeout(audio.resume(),3000,'Audio blocked');
+    if(audio.state!=='running')throw new Error('Audio blocked');
     const now=audio.currentTime;
     if(now<soundUntil)return;
     const volume=Math.min(1,Math.max(0,Number(state.volume)/100));
@@ -37,31 +55,36 @@ async function beep(){
       tone(now+.4,440,.35);tone(now+.95,660,.45);tone(now+1.6,880,.6);
     }else{for(let i=0;i<3;i++)tone(now+i*.55,i%2?880:660,.4)}
     setTimeout(()=>{master.disconnect();limiter.disconnect()},(duration+.2)*1000);
-  }catch{$('notice').textContent='Sound could not play. Turn Sound off and on to enable audio in this browser.'}
+  }catch{audioProblem()}
 }
 function loadVoice(name){
   if(!audio)return Promise.reject(new Error('Audio is not enabled'));
   if(!voiceBuffers.has(name)){
-    const request=fetch('assets/voice/'+name+'.wav?v=custom-voice-3').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)).catch(error=>{voiceBuffers.delete(name);throw error});
+    const request=audioTimeout(fetch('assets/voice/'+name+'.wav?v=custom-voice-3').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)),8000,'Voice download timed out').catch(error=>{voiceBuffers.delete(name);throw error});
     voiceBuffers.set(name,request);
   }
   return voiceBuffers.get(name);
 }
 function prepareVoice(){return Promise.all(['storm-start','storm-end','two-start','two-end','less-start','less-end'].map(loadVoice))}
-async function speakWarning(remaining=120000,phrase=null){
+async function speakWarning(remaining=120000,phrase=null,direct=false){
   const request=++voiceRequest;
+  const name=phrase==='The Freeze is starting.'?'storm-start':phrase==='The Freeze has ended. Cooldown begins.'?'storm-end':(remaining>=115000?'two-':'less-')+(phrase?.includes('starts')?'start':'end');
+  stopVoice();
   try{
+    if(direct){if(await mediaVoice(name,request))audioOkay();return}
     unlock();if(!audio)throw new Error('Audio unavailable');
-    const name=phrase==='The Freeze is starting.'?'storm-start':phrase==='The Freeze has ended. Cooldown begins.'?'storm-end':(remaining>=115000?'two-':'less-')+(phrase?.includes('starts')?'start':'end');
-    const buffer=await loadVoice(name);
-    await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Audio blocked')),2500))]);
+    const [buffer]=await Promise.all([loadVoice(name),audioTimeout(audio.resume(),3000,'Audio blocked')]);
     if(request!==voiceRequest)return;
     if(audio.state!=='running')throw new Error('Audio blocked');
-    if(voiceSource){try{voiceSource.stop()}catch{}}
     const source=audio.createBufferSource(),gain=audio.createGain();source.buffer=buffer;gain.gain.value=Math.min(1,Math.max(0,state.volume/100));source.connect(gain);gain.connect(audio.destination);
     source.onended=()=>{source.disconnect();gain.disconnect();if(voiceSource===source)voiceSource=null};
-    voiceSource=source;source.start();voiceReady=true;
-  }catch{voiceReady=false;$('notice').textContent='Audio could not play. Turn Sound off and on, then check the tab and device volume.';beep()}
+    voiceSource=source;source.start();voiceReady=true;audioOkay();
+  }catch{
+    if(request!==voiceRequest)return;
+    if(!direct)try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return}}catch{}
+    if(request!==voiceRequest)return;
+    voiceReady=false;audioProblem();beep();
+  }
 }
 
 function alertUser(message,warningRemaining=null,spoken=null){$('notice').textContent=message;if(state.sound){if(state.voiceWarning&&(warningRemaining!==null||spoken))speakWarning(warningRemaining??120000,spoken);else beep()}if(notificationOn&&'Notification'in window&&Notification.permission==='granted')try{new Notification('Division 2 Timer',{body:message})}catch{}}
@@ -80,15 +103,17 @@ state.voiceWarning=true;
 $('sound').checked=state.sound;
 $('sound').onchange=()=>{
   state.sound=$('sound').checked;save();
-  if(state.sound){unlock();beep()}else{voiceRequest++;if(voiceSource){try{voiceSource.stop()}catch{}}}
+  if(state.sound){unlock();beep()}else{voiceRequest++;stopVoice();audioOkay()}
 };
 for(const [id,phrase] of [
   ['testTwoStart','Two minutes until The Freeze starts.'],
   ['testStormStart','The Freeze is starting.'],
   ['testTwoEnd','Two minutes until The Freeze ends.'],
   ['testStormEnd','The Freeze has ended. Cooldown begins.']
-]) $(id).onclick=()=>{unlock();speakWarning(120000,phrase)};
-document.addEventListener('pointerdown',()=>{if(state.sound)unlock()},{once:true});
+]) $(id).onclick=()=>{unlock();speakWarning(120000,phrase,true)};
+document.addEventListener('pointerup',()=>{if(state.sound&&(!audio||audio.state!=='running'))unlock()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.sound)unlock()});
+$('audioRetry').onclick=()=>{state.sound=true;$('sound').checked=true;save();$('audioStatus').textContent='Testing the two-minute start voice alert…';speakWarning(120000,'Two minutes until The Freeze starts.',true)};
 notificationOn=!!state.notifications&&'Notification' in window&&Notification.permission==='granted';
 $('notifications').checked=notificationOn;
 $('notifications').onchange=async()=>{
