@@ -27,3 +27,7 @@ This unofficial timer uses configured estimates and does not read game state. No
 ## Keep screen awake
 
 Enabled by default while the timer runs. Keep the timer tab visible. Stop, Reset, unchecking the option, or hiding the page releases the screen wake lock. Returning to a visible running timer requests it again. Requires a supported browser and HTTPS; battery saver and system policy may block it. The app shows whether screen awake is active.
+
+## Transition countdown
+
+A separate two-minute warning timer counts down within the final two minutes before The Freeze starts and ends. It does not add time to either phase. Start/end warnings use the existing optional sound and notification alerts. The end countdown requires a configured Freeze duration; elapsed-time mode cannot predict the end. Stop/Start freezes/resumes this timer with the main clock.
