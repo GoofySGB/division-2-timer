@@ -64,3 +64,7 @@ Bosses & special encounters includes Drífa, Jökull, the Coldblooded Hunter, an
 ## Bounties tab
 
 A third tab lists Curious Spark, Frozen Shipment, and Cold Cash, with completion shared across the app. Each card provides saved district, landmark, in-game coordinates, and route-note fields for the player's active assignment. Exact fixed coordinates for these three event bounties were not verified, so none are invented. The Bounties tab uses the same local Lower Manhattan image as the Polarizer tab. There is no embedded external website. Each card has Mark start on map, which saves a personal B1/B2/B3 start marker at a confirmed in-game location. Exact bounty starts have not been verified, so no default markers are invented. New bounty run clears completion but keeps saved location notes. Existing tracker progress remains compatible.
+
+## Clock corrections
+
+Clock settings includes −1 / +1 game-minute nudges for a fixed offset. Correct drift estimates the day length from the previous sync and a new manually observed game time; wait at least two real minutes (about five recommended) in the same server session. Short, stale, backwards or implausible samples are rejected. The nonuniform hour model remains an estimate. Normal Sync resets the reference time and uses the displayed day length. Visibility/focus refreshes recalculate from elapsed wall time.

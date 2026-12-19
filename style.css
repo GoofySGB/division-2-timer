@@ -45,3 +45,5 @@ body[data-weather="cooldown"] #clock{color:#f2f5f7}body[data-weather="freeze"] #
 .game-period{display:inline-flex;align-items:center;gap:10px}#gameClockIcon{font-size:38px;line-height:1;color:#66d9ff}#gameClockIcon[data-period=day]{color:#f5df96}#gameClockIcon:empty{display:none}
 
 @media(min-width:901px){.intro-with-clock .header-clock{margin-top:64px}}
+
+.clock-nudge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.clock-nudge>span{flex-basis:100%;font-size:12px}.clock-nudge button{padding:8px;font-size:12px}

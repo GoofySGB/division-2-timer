@@ -1,3 +1,4 @@
+import {calibrateClock} from './clock-calibration.mjs';
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -55,10 +56,19 @@
     const hourText = $('gameHourInput').value, minuteText = $('gameMinuteInput').value;
     const minutes = /^\d{1,2}$/.test(hourText) && /^\d{1,2}$/.test(minuteText) ? parseTime(hourText.padStart(2, '0') + ':' + minuteText.padStart(2, '0')) : null, day = parseTime($('gameDayStart').value), night = 1260, cycle = Number($('gameCycleMinutes').value);
     if (minutes === null || day === null || night === null || day === night || !Number.isFinite(cycle) || cycle < 1 || cycle > 1440) { $('gameClockNotice').textContent = 'Enter valid times, different day/night boundaries, and a cycle of 1–1440 minutes.'; return; }
-    state = { anchor: Date.now(), minutes, cycle, day, night };
-    if (save()) $('gameClockNotice').textContent = 'Synced to ' + formatTime(minutes) + '. Resync after changing sessions or if the clock drifts.';
+    const correct = event.submitter?.id === 'gameClockCalibrate';
+    try { state = { ...(correct ? calibrateClock(state, minutes, Date.now(), toPosition) : { anchor: Date.now(), minutes, cycle }), day, night }; } catch (error) { $('gameClockNotice').textContent = error.message; return; }
+    $('gameCycleMinutes').value = Number(state.cycle.toFixed(3));
+    if (save()) $('gameClockNotice').textContent = correct ? 'Clock speed adjusted from your two readings. Recheck in about 5 minutes.' : 'Synced to ' + formatTime(minutes) + '. After about 5 minutes, enter the game time again and choose Correct drift if needed.';
     render();
   });
   $('gameClockReset').addEventListener('click', () => { state.anchor = null; save(); $('gameClockNotice').textContent = ''; render(); });
+  for (const type of ['visibilitychange', 'pageshow', 'focus']) window.addEventListener(type, render);
+  for (const [id, delta] of [['gameClockBack', -1], ['gameClockAhead', 1]]) $(id).onclick = () => {
+    if (state.anchor === null) { $('gameClockNotice').textContent = 'Sync the game time first.'; return; }
+    state = { ...state, anchor: Date.now(), minutes: wrap(fromPosition(positionAt(Date.now())) + delta, 1440) };
+    save(); render(); const time = formatTime(state.minutes); $('gameHourInput').value = time.slice(0, 2); $('gameMinuteInput').value = time.slice(3);
+    $('gameClockNotice').textContent = 'Clock moved ' + (delta > 0 ? 'ahead' : 'back') + ' one game minute. Speed unchanged.';
+  };
   render(); setInterval(render, 1000);
 })();
