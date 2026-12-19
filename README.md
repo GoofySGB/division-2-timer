@@ -31,3 +31,16 @@ Enabled by default while the timer runs. Keep the timer tab visible. Stop, Reset
 ## Transition countdown
 
 A separate two-minute warning timer counts down within the final two minutes before The Freeze starts and ends. It does not add time to either phase. Start/end warnings use the existing optional sound and notification alerts. The end countdown requires a configured Freeze duration; elapsed-time mode cannot predict the end. Stop/Start freezes/resumes this timer with the main clock.
+
+## Map & checklist tab
+
+- Interactive coordinate map for 20 Polarizers, with district filters, zoom/pan, selectable pins, location hints, and collection checkboxes. This is a schematic coordinate map, not a street-map screenshot; coordinates use the approximate in-game menu coordinate system.
+- Named bounty chain: Curious Spark → Frozen Shipment → Cold Cash.
+- Four Treasury Cache checkboxes labeled by featured Exotic: Ravenous, Steel & Sons, Vindicator, Prima Donna. Bounty and Treasury room locations depend on the active bounty, so no fixed pins are invented for them.
+- Checklist progress saves separately from timer state in the current browser on the current device. It is one shared checklist per browser, not automatic game/character tracking.
+- Polarizers reset at 08:00 UTC by default; the option can be turned off. Bounties and caches reset manually. Manual resets have Undo.
+- A mini weather timer stays visible on the map tab; switching tabs does not stop it.
+
+Location reference: https://itemlevel.net/the-division-2-all-20-polarizer-locations/
+Bounty-name reference: https://cixgaming.com/articles/division-2-polar-light-polarizers/
+Official event rules and cache rewards: https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/3uzDeXIWYA8ppeSIcmr0md/tuy8s41-polar-light-event-central-park-updates-more
