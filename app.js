@@ -1,7 +1,8 @@
 const $=id=>document.getElementById(id),KEY='polar-light-timer-v1';
-let state={cooldown:1020000,freeze:null,anchor:null,first:'cooldown',pausedAt:null,sound:false,soundStyle:'blizzard',volume:80,voiceWarning:true},audio,notificationOn=false,lastPhase=null,warned=null;
+let state={cooldown:1020000,freeze:480000,anchor:null,first:'cooldown',pausedAt:null,sound:false,soundStyle:'blizzard',volume:80,voiceWarning:true},audio,notificationOn=false,lastPhase=null,warned=null;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isFinite(saved.cooldown)&&saved.cooldown>=1000&&(saved.freeze===null||(Number.isFinite(saved.freeze)&&saved.freeze>=1000))&&['cooldown','freeze'].includes(saved.first)&&(saved.anchor===null||Number.isFinite(saved.anchor))&&(saved.pausedAt===null||Number.isFinite(saved.pausedAt)))state={...state,...saved}}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
+if(state.freezePresetVersion!==1){state.freeze=480000;state.freezePresetVersion=1;save()}
 function fmt(ms){const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function phaseAt(now){const elapsed=Math.max(0,now-state.anchor);if(state.freeze===null){if(state.first==='freeze')return{phase:'freeze',elapsed,remaining:null,index:0};return elapsed<state.cooldown?{phase:'cooldown',elapsed,remaining:state.cooldown-elapsed,index:0}:{phase:'freeze',elapsed:elapsed-state.cooldown,remaining:null,index:1}}const total=state.cooldown+state.freeze,offset=elapsed%total,firstLength=state[state.first],second=state.first==='freeze'?'cooldown':'freeze',phase=offset<firstLength?state.first:second,inPhase=offset<firstLength?offset:offset-firstLength;return{phase,elapsed:inPhase,remaining:state[phase]-inPhase,index:Math.floor(elapsed/total)*2+(offset<firstLength?0:1)}}
 function unlock(){try{audio ||=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}}
