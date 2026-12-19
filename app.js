@@ -42,7 +42,7 @@ async function beep(){
 function loadVoice(name){
   if(!audio)return Promise.reject(new Error('Audio is not enabled'));
   if(!voiceBuffers.has(name)){
-    const request=fetch('assets/voice/'+name+'.wav?v=headset-1').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)).catch(error=>{voiceBuffers.delete(name);throw error});
+    const request=fetch('assets/voice/'+name+'.wav?v=custom-voice-2').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)).catch(error=>{voiceBuffers.delete(name);throw error});
     voiceBuffers.set(name,request);
   }
   return voiceBuffers.get(name);
