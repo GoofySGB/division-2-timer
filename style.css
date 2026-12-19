@@ -27,3 +27,5 @@
 .alerts select{display:block;margin-top:6px;max-width:100%;background:#101618;color:#e5e8e9;border:1px solid #42494c;border-radius:3px;padding:8px}.alerts input[type="range"]{display:block;width:170px;margin-top:9px}.alerts output{margin-left:8px;color:#72d6ff}
 
 body[data-weather="cooldown"] #clock{color:#f2f5f7}body[data-weather="freeze"] #clock{color:#66d9ff}
+
+.weather-art{width:150px;flex:0 0 150px;line-height:0}.weather-art img{width:100%;height:auto}.blizzard-art{display:none}body[data-weather="freeze"] .clear-art{display:none}body[data-weather="freeze"] .blizzard-art{display:block}@media(max-width:420px){.weather-current{flex-direction:row;align-items:center}.weather-art{width:100px;flex-basis:100px}}
