@@ -68,3 +68,5 @@ A third tab lists Curious Spark, Frozen Shipment, and Cold Cash, with completion
 ## Clock corrections
 
 Clock settings includes −1 / +1 game-minute nudges for a fixed offset. Correct drift estimates the day length from the previous sync and a new manually observed game time; wait at least two real minutes (about five recommended) in the same server session. Short, stale, backwards or implausible samples are rejected. The nonuniform hour model remains an estimate. Normal Sync resets the reference time and uses the displayed day length. Visibility/focus refreshes recalculate from elapsed wall time.
+
+Mobile screen-awake recovery matches the Hunter planner: bounded retries after unexpected releases, reactivation on return or interaction, a Reactivate button and phone help. It remains tied to a running timer: Stop/Reset releases the screen lock. The saved Freeze preference is preserved. OS battery restrictions and hidden/minimized pages may prevent a wake lock.
