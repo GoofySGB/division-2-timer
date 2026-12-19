@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Division 2 Weather Timer",
-  "short_name": "Division 2",
+  "name": "Division 2 Timer",
+  "short_name": "Division 2 Timer",
   "description": "Repeating Division 2 rain, fog, and heavy storm timer.",
   "start_url": "/",
   "scope": "/",

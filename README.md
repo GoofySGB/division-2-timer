@@ -1,6 +1,6 @@
-# Division 2 — Polar Light Weather Timer
+# Division 2 Timer — Polar Light
 
-[Open the timer](https://goofysgb.github.io/division-2/)
+[Open the timer](https://goofysgb.github.io/division-2-timer/)
 
 A browser-based, manually synchronized Division 2 timer for desktop and mobile.
 
