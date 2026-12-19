@@ -181,10 +181,8 @@
       const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!tracker.bounties[id];
       check.setAttribute('aria-label', 'Completed ' + name); check.addEventListener('change', () => setDone('bounties', id, check.checked));
       const text = document.createElement('span'); text.textContent = 'Completed'; completion.append(check, text);
-      const source = document.createElement('a'); source.href = 'https://www.youtube.com/watch?v=6x5nEtmuC8U&t=' + bountyGuide[id].time + 's'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = 'GCROCK guide · ' + bountyGuide[id].district;
-      const locationHelp = document.createElement('p'); locationHelp.className = 'map-help'; locationHelp.append(source);
       const travel = document.createElement('p'); travel.className = 'map-help'; travel.textContent = travelAdvice(id);
-      card.append(title, help, locationHelp, travel, completion);
+      card.append(title, help, travel, completion);
       const saved = tracker.locations[id] && typeof tracker.locations[id] === 'object' ? tracker.locations[id] : {};
       for (const [key, labelText, placeholder] of [['district', 'Assigned district', 'e.g. Financial District'], ['landmark', 'Location / landmark', 'Street, building, or entrance from your bounty marker'], ['coordinates', 'In-game coordinates', 'Copy the coordinates shown in your game'], ['notes', 'Route notes', 'Entrance, nearby fast-travel point, or other details']]) {
         const label = document.createElement('label'); label.textContent = labelText;
