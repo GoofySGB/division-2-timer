@@ -96,7 +96,8 @@
     if (center) { const pos = point(POLARIZERS.find(p => p.id === id)); camera = { x: pos.x - 200, y: pos.y - 123.15, w: 400, h: 246.3 }; applyCamera(); }
     render();
   }
-  function applyCamera() { get('polarizerMap').setAttribute('viewBox', `${camera.x} ${camera.y} ${camera.w} ${camera.h}`); }
+  function scaleMapPins(layer, width) { for (const group of layer.children) { const transform = group.getAttribute('transform').replace(/ scale\([^)]*\)/, ''); group.setAttribute('transform', transform + ` scale(${Math.min(1, width / 400)})`); } }
+  function applyCamera() { get('polarizerMap').setAttribute('viewBox', `${camera.x} ${camera.y} ${camera.w} ${camera.h}`); scaleMapPins(get('mapPins'), camera.w); }
   function renderPins() {
     const layer = get('mapPins'); layer.replaceChildren();
     for (const p of POLARIZERS.filter(visible).sort((a,b)=>a.mapId-b.mapId)) {
@@ -109,6 +110,7 @@
       group.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p.id); } });
       layer.append(group);
     }
+    scaleMapPins(layer, camera.w);
   }
   function setDone(kind, id, checked) { tracker[kind][id] = checked; save(); render(); }
   function renderSelected() {
@@ -169,6 +171,7 @@
       group.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); get('bounty-card-' + id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
       layer.append(group);
     });
+    scaleMapPins(layer, bountyCamera.w);
   }
   function renderBountyDirectory() {
     const directory = get('bountyDirectory'); directory.replaceChildren();
@@ -219,19 +222,21 @@
   get('districtFilter').addEventListener('change', () => { camera = { x: 0, y: 0, w: 1080, h: 665 }; applyCamera(); render(); });
   get('hideCollected').addEventListener('change', render);
   get('dailyReset').addEventListener('change', () => { tracker.daily = get('dailyReset').checked; tracker.day = dayId(); save(); });
-  function zoom(factor) { const w = Math.max(240, Math.min(1600, camera.w * factor)), h = w * 665 / 1080; camera.x += (camera.w - w) / 2; camera.y += (camera.h - h) / 2; camera.w = w; camera.h = h; applyCamera(); }
+  function zoom(factor) { const w = Math.max(60, Math.min(1600, camera.w * factor)), h = w * 665 / 1080; camera.x += (camera.w - w) / 2; camera.y += (camera.h - h) / 2; camera.w = w; camera.h = h; applyCamera(); }
   get('zoomIn').addEventListener('click', () => zoom(.75)); get('zoomOut').addEventListener('click', () => zoom(1.3333));
   get('fitMap').addEventListener('click', () => { camera = { x: 0, y: 0, w: 1080, h: 665 }; applyCamera(); });
   const map = get('polarizerMap');
+  bindMapPinch(map, () => camera, value => { camera = value; applyCamera(); }, () => { drag = null; });
   map.addEventListener('pointerdown', e => { if (e.target.closest('[data-pin]')) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, camera: { ...camera } }; map.setPointerCapture(e.pointerId); });
   map.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const rect = map.getBoundingClientRect(); camera.x = drag.camera.x - (e.clientX - drag.x) * drag.camera.w / rect.width; camera.y = drag.camera.y - (e.clientY - drag.y) * drag.camera.h / rect.height; applyCamera(); });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) map.addEventListener(event, () => { drag = null; });
-  function applyBountyCamera() { get('bountyStartMap').setAttribute('viewBox', `${bountyCamera.x} ${bountyCamera.y} ${bountyCamera.w} ${bountyCamera.h}`); }
-  function zoomBounty(factor) { const w = Math.max(240, Math.min(1600, bountyCamera.w * factor)), h = w * 665 / 1080; bountyCamera.x += (bountyCamera.w - w) / 2; bountyCamera.y += (bountyCamera.h - h) / 2; bountyCamera.w = w; bountyCamera.h = h; applyBountyCamera(); }
+  function applyBountyCamera() { get('bountyStartMap').setAttribute('viewBox', `${bountyCamera.x} ${bountyCamera.y} ${bountyCamera.w} ${bountyCamera.h}`); scaleMapPins(get('bountyStartPins'), bountyCamera.w); }
+  function zoomBounty(factor) { const w = Math.max(60, Math.min(1600, bountyCamera.w * factor)), h = w * 665 / 1080; bountyCamera.x += (bountyCamera.w - w) / 2; bountyCamera.y += (bountyCamera.h - h) / 2; bountyCamera.w = w; bountyCamera.h = h; applyBountyCamera(); }
   get('bountyZoomIn').addEventListener('click', () => zoomBounty(.75)); get('bountyZoomOut').addEventListener('click', () => zoomBounty(1.3333));
   get('bountyFitMap').addEventListener('click', () => { bountyCamera = { x: 0, y: 0, w: 1080, h: 665 }; applyBountyCamera(); });
   get('cancelBountyPlacement').addEventListener('click', () => { placingBounty = null; get('cancelBountyPlacement').hidden = true; get('bountyStartMap').classList.remove('placing-marker'); get('bountyPlacementStatus').textContent = 'Marker placement cancelled.'; });
   const bountyMap = get('bountyStartMap');
+  bindMapPinch(bountyMap, () => bountyCamera, value => { bountyCamera = value; applyBountyCamera(); }, () => { bountyDrag = null; });
   bountyMap.addEventListener('pointerdown', e => { if (e.target.closest('[data-bounty-pin]')) return; bountyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, camera: { ...bountyCamera } }; bountyMap.setPointerCapture(e.pointerId); });
   bountyMap.addEventListener('pointermove', e => { if (!bountyDrag || bountyDrag.id !== e.pointerId) return; const dx = e.clientX - bountyDrag.x, dy = e.clientY - bountyDrag.y; if (Math.hypot(dx, dy) > 6) bountyDrag.moved = true; if (!bountyDrag.moved) return; const rect = bountyMap.getBoundingClientRect(); bountyCamera.x = bountyDrag.camera.x - dx * bountyDrag.camera.w / rect.width; bountyCamera.y = bountyDrag.camera.y - dy * bountyDrag.camera.h / rect.height; applyBountyCamera(); });
   bountyMap.addEventListener('pointerup', e => {
