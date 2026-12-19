@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),KEY='polar-light-timer-v1';
-let state={cooldown:1020000,freeze:480000,anchor:null,first:'cooldown',pausedAt:null,sound:false,soundStyle:'blizzard',volume:80,voiceWarning:true},audio,notificationOn=false,lastPhase=null,warned=null;
+let state={cooldown:1020000,freeze:480000,anchor:null,first:'cooldown',pausedAt:null,sound:false,soundStyle:'blizzard',volume:100,voiceWarning:true},audio,notificationOn=false,lastPhase=null,warned=null;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isFinite(saved.cooldown)&&saved.cooldown>=1000&&(saved.freeze===null||(Number.isFinite(saved.freeze)&&saved.freeze>=1000))&&['cooldown','freeze'].includes(saved.first)&&(saved.anchor===null||Number.isFinite(saved.anchor))&&(saved.pausedAt===null||Number.isFinite(saved.pausedAt)))state={...state,...saved}}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 if(state.freezePresetVersion!==1){state.freeze=480000;state.freezePresetVersion=1;save()}
@@ -45,7 +45,7 @@ async function beep(){
 function loadVoice(name){
   if(!audio)return Promise.reject(new Error('Audio is not enabled'));
   if(!voiceBuffers.has(name)){
-    const request=fetch('assets/voice/'+name+'.wav').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)).catch(error=>{voiceBuffers.delete(name);throw error});
+    const request=fetch('assets/voice/'+name+'.wav?v=headset-1').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)).catch(error=>{voiceBuffers.delete(name);throw error});
     voiceBuffers.set(name,request);
   }
   return voiceBuffers.get(name);
@@ -80,7 +80,7 @@ $('stop').onclick=()=>{if(state.anchor===null||state.pausedAt!==null)return;stat
 $('reset').onclick=()=>{state.anchor=null;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent='Reset. Sync to the next observed Freeze start or end.';render()};
 $('settings').onsubmit=e=>{e.preventDefault();const cooldown=(Number($('dryMin').value)*60+Number($('drySec').value))*1000,empty=$('rainMin').value===''&&$('rainSec').value==='',freeze=empty?null:(Number($('rainMin').value)*60+Number($('rainSec').value))*1000;if(!Number.isFinite(cooldown)||cooldown<1000||(freeze!==null&&(!Number.isFinite(freeze)||freeze<1000))){$('saved').textContent='Durations must be at least 1 second. Leave both Freeze fields blank for elapsed-time mode.';return}const phase=state.anchor===null?'cooldown':phaseAt(state.pausedAt??Date.now()).phase;Object.assign(state,{cooldown,freeze});if(state.anchor!==null){state.anchor=Date.now();state.first=phase;if(state.pausedAt!==null)state.pausedAt=state.anchor}lastPhase=null;warned=null;save();$('saved').textContent=freeze===null?'Saved. Mark when The Freeze ends to begin the cooldown.':'Saved. Cooldown and Freeze countdowns repeat automatically. Current phase restarted.';render()};
 state.soundStyle=['blizzard','chime'].includes(state.soundStyle)?state.soundStyle:'blizzard';
-state.volume=Number.isFinite(state.volume)?Math.min(100,Math.max(0,state.volume)):80;
+state.volume=Number.isFinite(state.volume)?Math.min(100,Math.max(0,state.volume)):100;
 $('soundStyle').value=state.soundStyle;$('alertVolume').value=state.volume;$('volumeValue').textContent=state.volume+'%';
 $('soundStyle').onchange=()=>{state.soundStyle=$('soundStyle').value;save()};
 $('alertVolume').oninput=()=>{state.volume=Number($('alertVolume').value);$('volumeValue').textContent=state.volume+'%';save();audioStatus()};
