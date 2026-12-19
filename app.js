@@ -1,11 +1,41 @@
 const $=id=>document.getElementById(id),KEY='polar-light-timer-v1';
-let state={cooldown:1020000,freeze:null,anchor:null,first:'cooldown',pausedAt:null,sound:false},audio,notificationOn=false,lastPhase=null,warned=null;
+let state={cooldown:1020000,freeze:null,anchor:null,first:'cooldown',pausedAt:null,sound:false,soundStyle:'blizzard',volume:80},audio,notificationOn=false,lastPhase=null,warned=null;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Number.isFinite(saved.cooldown)&&saved.cooldown>=1000&&(saved.freeze===null||(Number.isFinite(saved.freeze)&&saved.freeze>=1000))&&['cooldown','freeze'].includes(saved.first)&&(saved.anchor===null||Number.isFinite(saved.anchor))&&(saved.pausedAt===null||Number.isFinite(saved.pausedAt)))state={...state,...saved}}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
 function fmt(ms){const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function phaseAt(now){const elapsed=Math.max(0,now-state.anchor);if(state.freeze===null){if(state.first==='freeze')return{phase:'freeze',elapsed,remaining:null,index:0};return elapsed<state.cooldown?{phase:'cooldown',elapsed,remaining:state.cooldown-elapsed,index:0}:{phase:'freeze',elapsed:elapsed-state.cooldown,remaining:null,index:1}}const total=state.cooldown+state.freeze,offset=elapsed%total,firstLength=state[state.first],second=state.first==='freeze'?'cooldown':'freeze',phase=offset<firstLength?state.first:second,inPhase=offset<firstLength?offset:offset-firstLength;return{phase,elapsed:inPhase,remaining:state[phase]-inPhase,index:Math.floor(elapsed/total)*2+(offset<firstLength?0:1)}}
 function unlock(){try{audio ||=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}}
-function beep(){if(!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=660;g.gain.setValueAtTime(.15,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.6);o.start();o.stop(audio.currentTime+.6)}catch{}}
+let soundUntil=0;
+async function beep(){
+  unlock(); if(!audio)return;
+  try{
+    await audio.resume();
+    const now=audio.currentTime;
+    if(now<soundUntil)return;
+    const volume=Math.min(1,Math.max(0,Number(state.volume)/100));
+    if(!volume)return;
+    const blizzard=state.soundStyle==='blizzard',duration=blizzard?4:1.8;
+    soundUntil=now+duration;
+    const master=audio.createGain(),limiter=audio.createDynamicsCompressor();
+    master.gain.value=volume*.75;limiter.threshold.value=-6;limiter.knee.value=6;limiter.ratio.value=12;
+    master.connect(limiter);limiter.connect(audio.destination);
+    function tone(time,freq,length){
+      const o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.value=freq;
+      g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(.65,time+.025);g.gain.setValueAtTime(.65,time+length-.08);g.gain.linearRampToValueAtTime(0,time+length);
+      o.connect(g);g.connect(master);o.start(time);o.stop(time+length);o.onended=()=>{o.disconnect();g.disconnect()};
+    }
+    if(blizzard){
+      const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*duration),audio.sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(.65+.35*Math.sin(i/audio.sampleRate*5));
+      const wind=audio.createBufferSource(),filter=audio.createBiquadFilter(),g=audio.createGain();wind.buffer=buffer;filter.type='lowpass';filter.Q.value=.8;
+      filter.frequency.setValueAtTime(250,now);filter.frequency.linearRampToValueAtTime(1800,now+1.5);filter.frequency.linearRampToValueAtTime(400,now+duration);
+      g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.85,now+.6);g.gain.setValueAtTime(.85,now+2.8);g.gain.linearRampToValueAtTime(0,now+duration);
+      wind.connect(filter);filter.connect(g);g.connect(master);wind.start(now);wind.stop(now+duration);wind.onended=()=>{wind.disconnect();filter.disconnect();g.disconnect()};
+      tone(now+.4,440,.35);tone(now+.95,660,.45);tone(now+1.6,880,.6);
+    }else{for(let i=0;i<3;i++)tone(now+i*.55,i%2?880:660,.4)}
+    setTimeout(()=>{master.disconnect();limiter.disconnect()},(duration+.2)*1000);
+  }catch{$('notice').textContent='Sound could not play. Tap Test sound to enable audio in this browser.'}
+}
 function alertUser(message){$('notice').textContent=message;if(state.sound)beep();if(notificationOn&&'Notification'in window&&Notification.permission==='granted')try{new Notification('Division 2 Timer',{body:message})}catch{}}
 
 function sync(phase){unlock();state.anchor=Date.now();state.first=phase;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent=phase==='freeze'?'Synchronized to The Freeze starting now.':'Synchronized to the cooldown starting now.';render()}
@@ -14,6 +44,11 @@ $('start').onclick=()=>{unlock();if(state.anchor===null){sync('cooldown');return
 $('stop').onclick=()=>{if(state.anchor===null||state.pausedAt!==null)return;state.pausedAt=Date.now();save();render()};
 $('reset').onclick=()=>{state.anchor=null;state.pausedAt=null;lastPhase=null;warned=null;save();$('notice').textContent='Reset. Sync to the next observed Freeze start or end.';render()};
 $('settings').onsubmit=e=>{e.preventDefault();const cooldown=(Number($('dryMin').value)*60+Number($('drySec').value))*1000,empty=$('rainMin').value===''&&$('rainSec').value==='',freeze=empty?null:(Number($('rainMin').value)*60+Number($('rainSec').value))*1000;if(!Number.isFinite(cooldown)||cooldown<1000||(freeze!==null&&(!Number.isFinite(freeze)||freeze<1000))){$('saved').textContent='Durations must be at least 1 second. Leave both Freeze fields blank for elapsed-time mode.';return}const phase=state.anchor===null?'cooldown':phaseAt(state.pausedAt??Date.now()).phase;Object.assign(state,{cooldown,freeze});if(state.anchor!==null){state.anchor=Date.now();state.first=phase;if(state.pausedAt!==null)state.pausedAt=state.anchor}lastPhase=null;warned=null;save();$('saved').textContent=freeze===null?'Saved. Mark when The Freeze ends to begin the cooldown.':'Saved. Cooldown and Freeze countdowns repeat automatically. Current phase restarted.';render()};
+state.soundStyle=['blizzard','chime'].includes(state.soundStyle)?state.soundStyle:'blizzard';
+state.volume=Number.isFinite(state.volume)?Math.min(100,Math.max(0,state.volume)):80;
+$('soundStyle').value=state.soundStyle;$('alertVolume').value=state.volume;$('volumeValue').textContent=state.volume+'%';
+$('soundStyle').onchange=()=>{state.soundStyle=$('soundStyle').value;save()};
+$('alertVolume').oninput=()=>{state.volume=Number($('alertVolume').value);$('volumeValue').textContent=state.volume+'%';save()};
 $('sound').checked=state.sound;$('sound').onchange=()=>{unlock();state.sound=$('sound').checked;save()};$('test').onclick=()=>{unlock();beep()};
 $('notifications').onclick=async()=>{if(!('Notification'in window)){$('notice').textContent='This browser does not support notifications. Sound alerts are available.';return}try{const permission=await Notification.requestPermission();notificationOn=permission==='granted';$('notifications').textContent=notificationOn?'Notifications enabled':'Notifications blocked';$('notice').textContent=notificationOn?'Notifications enabled for this open tab.':'Allow notifications in your browser settings, or use sound alerts.'}catch{$('notice').textContent='Notifications unavailable here. Try opening the app in a full browser.'}};
 
