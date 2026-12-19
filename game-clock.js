@@ -26,11 +26,11 @@
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && (saved.anchor === null || Number.isFinite(saved.anchor)) && Number.isFinite(saved.minutes) && saved.minutes >= 0 && saved.minutes < 1440 && Number.isFinite(saved.cycle) && saved.cycle >= 1 && saved.cycle <= 1440 && Number.isInteger(saved.day) && saved.day >= 0 && saved.day < 1440 && Number.isInteger(saved.night) && saved.night >= 0 && saved.night < 1440 && saved.day !== saved.night) state = saved;
   } catch {}
+  state.night = 1260;
+  if (state.day === state.night) state.day = 360;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { $('gameClockNotice').textContent = 'Browser storage is unavailable. Sync will last for this open page only.'; return false; } }
   function positionAt(now) { return wrap(toPosition(state.minutes) + Math.max(0, now - state.anchor) / (state.cycle * 60000), 1); }
   function render() {
-    $('gameSunrise').textContent = 'Sunrise ' + formatTime(state.day);
-    $('gameSunset').textContent = 'Sunset ' + formatTime(state.night);
     const synced = state.anchor !== null;
     if (!synced) {
       $('gameClockTime').textContent = '--:--'; $('gameClockPhase').textContent = 'AWAITING SYNC'; $('gameClockIcon').textContent = ''; $('gameClockNext').textContent = 'Enter the current time shown in your game.'; $('gameClockReset').disabled = true; return;
@@ -44,17 +44,16 @@
     $('gameClockIcon').dataset.period = day ? 'day' : 'night';
     $('gameClockPhase').textContent = day ? 'DAY' : 'NIGHT';
     $('gameClockPhase').dataset.period = day ? 'day' : 'night';
-    $('gameClockNext').textContent = (day ? 'Sunset' : 'Sunrise') + ' at ' + formatTime(target) + ' · about ' + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0') + ' real time remaining';
+    $('gameClockNext').textContent = (day ? 'Until night · ' : 'Until sunrise · ') + String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0') + ' real time';
     $('gameClockReset').disabled = false;
   }
   $('gameCycleMinutes').value = state.cycle;
   $('gameDayStart').value = formatTime(state.day);
-  $('gameNightStart').value = formatTime(state.night);
   if (state.anchor !== null) { const time = formatTime(fromPosition(positionAt(Date.now()))); $('gameHourInput').value = time.slice(0, 2); $('gameMinuteInput').value = time.slice(3); }
   $('gameClockForm').addEventListener('submit', event => {
     event.preventDefault();
     const hourText = $('gameHourInput').value, minuteText = $('gameMinuteInput').value;
-    const minutes = /^\d{1,2}$/.test(hourText) && /^\d{1,2}$/.test(minuteText) ? parseTime(hourText.padStart(2, '0') + ':' + minuteText.padStart(2, '0')) : null, day = parseTime($('gameDayStart').value), night = parseTime($('gameNightStart').value), cycle = Number($('gameCycleMinutes').value);
+    const minutes = /^\d{1,2}$/.test(hourText) && /^\d{1,2}$/.test(minuteText) ? parseTime(hourText.padStart(2, '0') + ':' + minuteText.padStart(2, '0')) : null, day = parseTime($('gameDayStart').value), night = 1260, cycle = Number($('gameCycleMinutes').value);
     if (minutes === null || day === null || night === null || day === night || !Number.isFinite(cycle) || cycle < 1 || cycle > 1440) { $('gameClockNotice').textContent = 'Enter valid times, different day/night boundaries, and a cycle of 1–1440 minutes.'; return; }
     state = { anchor: Date.now(), minutes, cycle, day, night };
     if (save()) $('gameClockNotice').textContent = 'Synced to ' + formatTime(minutes) + '. Resync after changing sessions or if the clock drifts.';
