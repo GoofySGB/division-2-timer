@@ -3,11 +3,11 @@
   const get = id => document.getElementById(id);
   const KEY = 'division2-polar-light-checklist-v1';
   const dayId = (now = Date.now()) => Math.floor((now - 8 * 3600000) / 86400000);
-  let tracker = { polarizers: {}, bounties: {}, caches: {}, bosses: {}, daily: true, day: dayId() };
+  let tracker = { polarizers: {}, bounties: {}, caches: {}, bosses: {}, locations: {}, daily: true, day: dayId() };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && typeof saved === 'object') {
-      for (const key of ['polarizers', 'bounties', 'caches', 'bosses']) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) tracker[key] = saved[key];
+      for (const key of ['polarizers', 'bounties', 'caches', 'bosses', 'locations']) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) tracker[key] = saved[key];
       tracker.daily = saved.daily !== false;
       if (Number.isFinite(saved.day)) tracker.day = saved.day;
     }
@@ -32,7 +32,7 @@
     ['drifa-unleashed', 'Drífa Unleashed', 'Special challenge · Civic Center · solo Heroic']
   ];
   function message(text) { get('trackerStatus').textContent = text; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(tracker)); } catch { message('Browser storage is unavailable. Progress will last only while this page remains open.'); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(tracker)); return true; } catch { const warning = 'Browser storage is unavailable. Progress will last only while this page remains open.'; message(warning); get('directoryStatus').textContent = warning; return false; } }
   function rollover() {
     const today = dayId();
     if (tracker.day !== today) {
@@ -42,25 +42,27 @@
     return false;
   }
   function activateTab(name, focus = false) {
-    for (const item of ['timer', 'map']) {
+    for (const item of ['timer', 'map', 'bounty']) {
       const active = item === name;
       get(item + 'Tab').setAttribute('aria-selected', String(active));
       get(item + 'Tab').tabIndex = active ? 0 : -1;
       get(item + 'Panel').hidden = !active;
     }
     if (focus) get(name + 'Tab').focus();
-    if (name === 'map') { rollover(); render(); live(); }
+    if (name === 'map' || name === 'bounty') { rollover(); render(); live(); }
+    if (name === 'bounty') { const frame = get('bountyReferenceMap'); if (frame.getAttribute('src') === 'about:blank') frame.setAttribute('src', frame.getAttribute('data-src')); }
   }
-  for (const name of ['timer', 'map']) {
+  for (const name of ['timer', 'map', 'bounty']) {
     get(name + 'Tab').addEventListener('click', () => activateTab(name));
     get(name + 'Tab').addEventListener('keydown', e => {
       if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
         e.preventDefault();
-        activateTab(e.key === 'Home' ? 'timer' : e.key === 'End' ? 'map' : name === 'map' ? 'timer' : 'map', true);
+        const tabs = ['timer', 'map', 'bounty'], index = tabs.indexOf(name);
+        activateTab(e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[2] : tabs[(index + (e.key === 'ArrowRight' ? 1 : 2)) % 3], true);
       }
     });
   }
-  get('backToTimer').addEventListener('click', () => { activateTab('timer'); get('clock').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  for (const id of ['backToTimer', 'bountyBackTimer']) get(id).addEventListener('click', () => { activateTab('timer'); get('clock').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   function point(p) { return { x: p.mapLeft * 10.8, y: p.mapTop * 6.65 }; }
   function svg(tag, attrs, text) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -125,20 +127,43 @@
       text.append(title, sub); label.append(check, text); list.append(label);
     }
   }
+  function renderBountyDirectory() {
+    const directory = get('bountyDirectory'); directory.replaceChildren();
+    get('directoryProgress').textContent = bountyData.filter(p => tracker.bounties[p[0]]).length + ' / 3 completed';
+    for (const [index, [id, name, detail]] of bountyData.entries()) {
+      const card = document.createElement('article'); card.className = 'panel bounty-card';
+      const title = document.createElement('h3'); title.textContent = `${index + 1}. ${name}`;
+      const help = document.createElement('p'); help.className = 'map-help'; help.textContent = detail;
+      const completion = document.createElement('label'); completion.className = 'task-check';
+      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!tracker.bounties[id];
+      check.setAttribute('aria-label', 'Completed ' + name); check.addEventListener('change', () => setDone('bounties', id, check.checked));
+      const text = document.createElement('span'); text.textContent = 'Completed'; completion.append(check, text);
+      card.append(title, help, completion);
+      const saved = tracker.locations[id] && typeof tracker.locations[id] === 'object' ? tracker.locations[id] : {};
+      for (const [key, labelText, placeholder] of [['district', 'Assigned district', 'e.g. Financial District'], ['landmark', 'Location / landmark', 'Street, building, or entrance from your bounty marker'], ['coordinates', 'In-game coordinates', 'Copy the coordinates shown in your game'], ['notes', 'Route notes', 'Entrance, nearby fast-travel point, or other details']]) {
+        const label = document.createElement('label'); label.textContent = labelText;
+        const field = document.createElement('input'); field.type = 'text'; field.maxLength = key === 'notes' ? 300 : 160; field.value = typeof saved[key] === 'string' ? saved[key] : ''; field.placeholder = placeholder;
+        field.setAttribute('aria-label', name + ' — ' + labelText);
+        field.addEventListener('input', () => { if (!tracker.locations[id] || typeof tracker.locations[id] !== 'object') tracker.locations[id] = {}; tracker.locations[id][key] = field.value; if (save()) get('directoryStatus').textContent = 'Saved location notes for ' + name + '.'; });
+        label.append(field); card.append(label);
+      }
+      directory.append(card);
+    }
+  }
   function render() {
     get('polarizerProgress').textContent = POLARIZERS.filter(p => tracker.polarizers[p.id]).length + ' / 20';
     get('bountyProgress').textContent = bountyData.filter(p => tracker.bounties[p[0]]).length + ' / 3';
     get('cacheProgress').textContent = cacheData.filter(p => tracker.caches[p[0]]).length + ' / 4';
     get('bossProgress').textContent = bossData.filter(p => tracker.bosses[p[0]]).length + ' / ' + bossData.length;
     get('dailyReset').checked = tracker.daily;
-    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData); renderTasks('bossList', 'bosses', bossData);
+    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData); renderTasks('bossList', 'bosses', bossData); renderBountyDirectory();
   }
   function reset(kind, text) {
     undo = JSON.parse(JSON.stringify(tracker)); tracker[kind] = {}; tracker.day = dayId(); save(); render();
     message(text); get('undoTracker').hidden = false;
   }
   get('resetPolarizers').addEventListener('click', () => reset('polarizers', 'Polarizers reset. Undo is available.'));
-  get('resetBounties').addEventListener('click', () => reset('bounties', 'Bounty checklist reset for a new run.'));
+  for (const id of ['resetBounties', 'directoryReset']) get(id).addEventListener('click', () => { reset('bounties', 'Bounty checklist reset for a new run.'); get('directoryStatus').textContent = 'New run started. Saved location notes kept.'; });
   get('resetCaches').addEventListener('click', () => reset('caches', 'Treasury Cache checklist reset.'));
   get('resetBosses').addEventListener('click', () => reset('bosses', 'Boss checks reset for a new hunt. Undo is available.'));
   get('undoTracker').addEventListener('click', () => { if (!undo) return; tracker = undo; undo = null; save(); rollover(); render(); get('undoTracker').hidden = true; message('Reset undone.'); });
@@ -155,9 +180,11 @@
   function live() {
     get('mapTimerClock').textContent = get('clock').textContent;
     get('mapTimerLabel').textContent = get('status').textContent + ' · ' + get('label').textContent;
+    get('bountyTimerClock').textContent = get('clock').textContent;
+    get('bountyTimerLabel').textContent = get('mapTimerLabel').textContent;
     const now = Date.now(), next = (dayId(now) + 1) * 86400000 + 8 * 3600000;
     get('dailyResetInfo').textContent = 'Next 08:00 UTC reset: ' + new Date(next).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (your local time).';
   }
   rollover(); render(); live();
-  setInterval(() => { if (rollover()) render(); if (!get('mapPanel').hidden) live(); }, 1000);
+  setInterval(() => { if (rollover()) render(); if (!get('mapPanel').hidden || !get('bountyPanel').hidden) live(); }, 1000);
 })();

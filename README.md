@@ -60,3 +60,7 @@ All four featured Exotic cache entries identify Jökull as the named Polar Light
 ## Boss checklist
 
 Bosses & special encounters includes Drífa, Jökull, the Coldblooded Hunter, and the Drífa Unleashed challenge. Each has a manual completion checkbox and the tab shows a combined progress counter. Boss checks persist across refreshes and the daily Polarizer reset; Reset boss checks clears only this category and supports Undo. Existing Polarizer, bounty, and cache progress is preserved when upgrading older checklist data.
+
+## Bounties tab
+
+A third tab lists Curious Spark, Frozen Shipment, and Cold Cash, with completion shared across the app. Each card provides saved district, landmark, in-game coordinates, and route-note fields for the player's active assignment. Exact fixed coordinates for these three event bounties were not verified, so none are invented. The tab includes the public MapGenie New York interactive map with an external full-map link as a fallback. The map is loaded only when this tab is opened and remains MapGenie's independent service. New bounty run clears completion but keeps saved location notes. Existing tracker progress remains compatible.
