@@ -52,3 +52,7 @@ The map tab now displays the community-annotated Division 2 Lower Manhattan map 
 Map and guide: https://www.reddit.com/r/thedivision/comments/1ynln4n/psa_the_division_2_complete_map_of_all_20/
 Marker-position reference: https://dutchyray.com/polarizers/
 Underlying game imagery © Ubisoft. Community map artwork credited to its creators; no authorship or exclusive rights claimed.
+
+## Treasury Cache source labels
+
+All four featured Exotic cache entries identify Jökull as the named Polar Light bounty-chain target and Polar Light bounties as the Treasury Cache Key source. This follows Ubisoft’s event notes; it does not claim that Jökull directly drops each cache or invent a different boss for each featured weapon. The caches are found at the end of the bounty chain.

@@ -20,10 +20,10 @@
     ['cash', 'Cold Cash', '3 · Final bounty — leads to the Treasury Caches.']
   ];
   const cacheData = [
-    ['ravenous', 'Ravenous', 'Treasury Cache · featured Exotic'],
-    ['steel', 'Steel & Sons', 'Treasury Cache · featured Exotic'],
-    ['vindicator', 'Vindicator', 'Treasury Cache · featured Exotic'],
-    ['prima', 'Prima Donna', 'Treasury Cache · featured Exotic']
+    ['ravenous', 'Ravenous', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
+    ['steel', 'Steel & Sons', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
+    ['vindicator', 'Vindicator', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
+    ['prima', 'Prima Donna', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache']
   ];
   function message(text) { get('trackerStatus').textContent = text; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(tracker)); } catch { message('Browser storage is unavailable. Progress will last only while this page remains open.'); } }
