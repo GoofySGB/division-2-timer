@@ -20,6 +20,11 @@
     ['shipment', 'Frozen Shipment', '2 · Follow-up bounty after Curious Spark.'],
     ['cash', 'Cold Cash', '3 · Final bounty — leads to the Treasury Caches.']
   ];
+  const bountyGuide = {
+    spark: { district: 'Two Bridges', time: 51 },
+    shipment: { district: 'Financial District', time: 495 },
+    cash: { district: 'Financial District', time: 682 }
+  };
   const cacheData = [
     ['ravenous', 'Ravenous', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
     ['steel', 'Steel & Sons', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
@@ -152,11 +157,13 @@
       const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!tracker.bounties[id];
       check.setAttribute('aria-label', 'Completed ' + name); check.addEventListener('change', () => setDone('bounties', id, check.checked));
       const text = document.createElement('span'); text.textContent = 'Completed'; completion.append(check, text);
-      card.append(title, help, completion);
+      const source = document.createElement('a'); source.href = 'https://www.youtube.com/watch?v=6x5nEtmuC8U&t=' + bountyGuide[id].time + 's'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = 'GCROCK guide · ' + bountyGuide[id].district;
+      const locationHelp = document.createElement('p'); locationHelp.className = 'map-help'; locationHelp.append(source);
+      card.append(title, help, locationHelp, completion);
       const saved = tracker.locations[id] && typeof tracker.locations[id] === 'object' ? tracker.locations[id] : {};
       for (const [key, labelText, placeholder] of [['district', 'Assigned district', 'e.g. Financial District'], ['landmark', 'Location / landmark', 'Street, building, or entrance from your bounty marker'], ['coordinates', 'In-game coordinates', 'Copy the coordinates shown in your game'], ['notes', 'Route notes', 'Entrance, nearby fast-travel point, or other details']]) {
         const label = document.createElement('label'); label.textContent = labelText;
-        const field = document.createElement('input'); field.type = 'text'; field.maxLength = key === 'notes' ? 300 : 160; field.value = typeof saved[key] === 'string' ? saved[key] : ''; field.placeholder = placeholder;
+        const field = document.createElement('input'); field.type = 'text'; field.maxLength = key === 'notes' ? 300 : 160; field.value = typeof saved[key] === 'string' ? saved[key] : (key === 'district' ? bountyGuide[id].district : ''); field.placeholder = placeholder;
         field.setAttribute('aria-label', name + ' — ' + labelText);
         field.addEventListener('input', () => { if (!tracker.locations[id] || typeof tracker.locations[id] !== 'object') tracker.locations[id] = {}; tracker.locations[id][key] = field.value; if (save()) get('directoryStatus').textContent = 'Saved location notes for ' + name + '.'; });
         label.append(field); card.append(label);
