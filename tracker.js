@@ -3,11 +3,11 @@
   const get = id => document.getElementById(id);
   const KEY = 'division2-polar-light-checklist-v1';
   const dayId = (now = Date.now()) => Math.floor((now - 8 * 3600000) / 86400000);
-  let tracker = { polarizers: {}, bounties: {}, caches: {}, daily: true, day: dayId() };
+  let tracker = { polarizers: {}, bounties: {}, caches: {}, bosses: {}, daily: true, day: dayId() };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved && typeof saved === 'object') {
-      for (const key of ['polarizers', 'bounties', 'caches']) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) tracker[key] = saved[key];
+      for (const key of ['polarizers', 'bounties', 'caches', 'bosses']) if (saved[key] && typeof saved[key] === 'object' && !Array.isArray(saved[key])) tracker[key] = saved[key];
       tracker.daily = saved.daily !== false;
       if (Number.isFinite(saved.day)) tracker.day = saved.day;
     }
@@ -24,6 +24,12 @@
     ['steel', 'Steel & Sons', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
     ['vindicator', 'Vindicator', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
     ['prima', 'Prima Donna', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache']
+  ];
+  const bossData = [
+    ['drifa', 'Drífa', 'Polar Light event boss'],
+    ['jokull', 'Jökull', 'Polar Light event boss / bounty-chain target'],
+    ['hunter', 'Coldblooded Hunter', 'Hunter encounter'],
+    ['drifa-unleashed', 'Drífa Unleashed', 'Special challenge · Civic Center · solo Heroic']
   ];
   function message(text) { get('trackerStatus').textContent = text; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(tracker)); } catch { message('Browser storage is unavailable. Progress will last only while this page remains open.'); } }
@@ -123,8 +129,9 @@
     get('polarizerProgress').textContent = POLARIZERS.filter(p => tracker.polarizers[p.id]).length + ' / 20';
     get('bountyProgress').textContent = bountyData.filter(p => tracker.bounties[p[0]]).length + ' / 3';
     get('cacheProgress').textContent = cacheData.filter(p => tracker.caches[p[0]]).length + ' / 4';
+    get('bossProgress').textContent = bossData.filter(p => tracker.bosses[p[0]]).length + ' / ' + bossData.length;
     get('dailyReset').checked = tracker.daily;
-    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData);
+    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData); renderTasks('bossList', 'bosses', bossData);
   }
   function reset(kind, text) {
     undo = JSON.parse(JSON.stringify(tracker)); tracker[kind] = {}; tracker.day = dayId(); save(); render();
@@ -133,6 +140,7 @@
   get('resetPolarizers').addEventListener('click', () => reset('polarizers', 'Polarizers reset. Undo is available.'));
   get('resetBounties').addEventListener('click', () => reset('bounties', 'Bounty checklist reset for a new run.'));
   get('resetCaches').addEventListener('click', () => reset('caches', 'Treasury Cache checklist reset.'));
+  get('resetBosses').addEventListener('click', () => reset('bosses', 'Boss checks reset for a new hunt. Undo is available.'));
   get('undoTracker').addEventListener('click', () => { if (!undo) return; tracker = undo; undo = null; save(); rollover(); render(); get('undoTracker').hidden = true; message('Reset undone.'); });
   get('districtFilter').addEventListener('change', () => { camera = { x: 0, y: 0, w: 1080, h: 665 }; applyCamera(); render(); });
   get('hideCollected').addEventListener('change', render);

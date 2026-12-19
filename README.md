@@ -56,3 +56,7 @@ Underlying game imagery © Ubisoft. Community map artwork credited to its creato
 ## Treasury Cache source labels
 
 All four featured Exotic cache entries identify Jökull as the named Polar Light bounty-chain target and Polar Light bounties as the Treasury Cache Key source. This follows Ubisoft’s event notes; it does not claim that Jökull directly drops each cache or invent a different boss for each featured weapon. The caches are found at the end of the bounty chain.
+
+## Boss checklist
+
+Bosses & special encounters includes Drífa, Jökull, the Coldblooded Hunter, and the Drífa Unleashed challenge. Each has a manual completion checkbox and the tab shows a combined progress counter. Boss checks persist across refreshes and the daily Polarizer reset; Reset boss checks clears only this category and supports Undo. Existing Polarizer, bounty, and cache progress is preserved when upgrading older checklist data.
