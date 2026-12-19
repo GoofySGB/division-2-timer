@@ -13,6 +13,7 @@
     }
   } catch {}
   let selected = 11, undo = null, camera = { x: 0, y: 0, w: 1080, h: 665 }, drag = null;
+  let placingBounty = null, bountyCamera = { x: 0, y: 0, w: 1080, h: 665 }, bountyDrag = null;
   const colors = { 'Battery Park': '#80bfff', 'Financial District': '#f5c773', 'Civic Center': '#cfb1ff', 'Two Bridges': '#66e0cb' };
   const bountyData = [
     ['spark', 'Curious Spark', '1 · First bounty — can drop from Freeze Followers.'],
@@ -50,7 +51,7 @@
     }
     if (focus) get(name + 'Tab').focus();
     if (name === 'map' || name === 'bounty') { rollover(); render(); live(); }
-    if (name === 'bounty') { const frame = get('bountyReferenceMap'); if (frame.getAttribute('src') === 'about:blank') frame.setAttribute('src', frame.getAttribute('data-src')); }
+
   }
   for (const name of ['timer', 'map', 'bounty']) {
     get(name + 'Tab').addEventListener('click', () => activateTab(name));
@@ -127,11 +128,24 @@
       text.append(title, sub); label.append(check, text); list.append(label);
     }
   }
+  function validBountyPin(pin) { return pin && Number.isFinite(pin.x) && Number.isFinite(pin.y) && pin.x >= 0 && pin.x <= 1080 && pin.y >= 0 && pin.y <= 665; }
+  function renderBountyPins() {
+    const layer = get('bountyStartPins'); layer.replaceChildren();
+    bountyData.forEach(([id, name], index) => {
+      const pin = tracker.locations[id]?.pin; if (!validBountyPin(pin)) return;
+      const group = svg('g', { transform: `translate(${pin.x} ${pin.y})`, role: 'button', tabindex: 0, 'aria-label': 'Saved bounty start B' + (index + 1) + ': ' + name, 'data-bounty-pin': id, class: 'map-pin' });
+      group.append(svg('circle', { r: 20, fill: tracker.bounties[id] ? '#205235' : '#edbe5f', stroke: '#fff', 'stroke-width': 2 }));
+      group.append(svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: tracker.bounties[id] ? '#c5fbd4' : '#101416', 'font-size': 13, 'font-weight': 700, 'pointer-events': 'none' }, 'B' + (index + 1)));
+      group.addEventListener('click', e => { e.stopPropagation(); get('bounty-card-' + id).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      group.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); get('bounty-card-' + id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+      layer.append(group);
+    });
+  }
   function renderBountyDirectory() {
     const directory = get('bountyDirectory'); directory.replaceChildren();
     get('directoryProgress').textContent = bountyData.filter(p => tracker.bounties[p[0]]).length + ' / 3 completed';
     for (const [index, [id, name, detail]] of bountyData.entries()) {
-      const card = document.createElement('article'); card.className = 'panel bounty-card';
+      const card = document.createElement('article'); card.className = 'panel bounty-card'; card.id = 'bounty-card-' + id;
       const title = document.createElement('h3'); title.textContent = `${index + 1}. ${name}`;
       const help = document.createElement('p'); help.className = 'map-help'; help.textContent = detail;
       const completion = document.createElement('label'); completion.className = 'task-check';
@@ -147,7 +161,12 @@
         field.addEventListener('input', () => { if (!tracker.locations[id] || typeof tracker.locations[id] !== 'object') tracker.locations[id] = {}; tracker.locations[id][key] = field.value; if (save()) get('directoryStatus').textContent = 'Saved location notes for ' + name + '.'; });
         label.append(field); card.append(label);
       }
-      directory.append(card);
+      const actions = document.createElement('div'); actions.className = 'bounty-card-actions';
+      const place = document.createElement('button'); place.textContent = 'Mark start on map';
+      place.addEventListener('click', () => { placingBounty = id; get('bountyPlacementStatus').textContent = 'Tap the map at the confirmed start of ' + name + '. Drag to pan, or cancel.'; get('cancelBountyPlacement').hidden = false; get('bountyStartMap').classList.add('placing-marker'); get('bountyStartMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      actions.append(place);
+      if (validBountyPin(saved.pin)) { const clear = document.createElement('button'); clear.textContent = 'Remove start marker'; clear.addEventListener('click', () => { delete tracker.locations[id].pin; save(); render(); }); actions.append(clear); }
+      card.append(actions); directory.append(card);
     }
   }
   function render() {
@@ -156,7 +175,7 @@
     get('cacheProgress').textContent = cacheData.filter(p => tracker.caches[p[0]]).length + ' / 4';
     get('bossProgress').textContent = bossData.filter(p => tracker.bosses[p[0]]).length + ' / ' + bossData.length;
     get('dailyReset').checked = tracker.daily;
-    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData); renderTasks('bossList', 'bosses', bossData); renderBountyDirectory();
+    renderPins(); renderSelected(); renderPolarizers(); renderTasks('bountyList', 'bounties', bountyData); renderTasks('cacheList', 'caches', cacheData); renderTasks('bossList', 'bosses', bossData); renderBountyDirectory(); renderBountyPins();
   }
   function reset(kind, text) {
     undo = JSON.parse(JSON.stringify(tracker)); tracker[kind] = {}; tracker.day = dayId(); save(); render();
@@ -177,6 +196,26 @@
   map.addEventListener('pointerdown', e => { if (e.target.closest('[data-pin]')) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY, camera: { ...camera } }; map.setPointerCapture(e.pointerId); });
   map.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const rect = map.getBoundingClientRect(); camera.x = drag.camera.x - (e.clientX - drag.x) * drag.camera.w / rect.width; camera.y = drag.camera.y - (e.clientY - drag.y) * drag.camera.h / rect.height; applyCamera(); });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) map.addEventListener(event, () => { drag = null; });
+  function applyBountyCamera() { get('bountyStartMap').setAttribute('viewBox', `${bountyCamera.x} ${bountyCamera.y} ${bountyCamera.w} ${bountyCamera.h}`); }
+  function zoomBounty(factor) { const w = Math.max(240, Math.min(1600, bountyCamera.w * factor)), h = w * 665 / 1080; bountyCamera.x += (bountyCamera.w - w) / 2; bountyCamera.y += (bountyCamera.h - h) / 2; bountyCamera.w = w; bountyCamera.h = h; applyBountyCamera(); }
+  get('bountyZoomIn').addEventListener('click', () => zoomBounty(.75)); get('bountyZoomOut').addEventListener('click', () => zoomBounty(1.3333));
+  get('bountyFitMap').addEventListener('click', () => { bountyCamera = { x: 0, y: 0, w: 1080, h: 665 }; applyBountyCamera(); });
+  get('cancelBountyPlacement').addEventListener('click', () => { placingBounty = null; get('cancelBountyPlacement').hidden = true; get('bountyStartMap').classList.remove('placing-marker'); get('bountyPlacementStatus').textContent = 'Marker placement cancelled.'; });
+  const bountyMap = get('bountyStartMap');
+  bountyMap.addEventListener('pointerdown', e => { if (e.target.closest('[data-bounty-pin]')) return; bountyDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, camera: { ...bountyCamera } }; bountyMap.setPointerCapture(e.pointerId); });
+  bountyMap.addEventListener('pointermove', e => { if (!bountyDrag || bountyDrag.id !== e.pointerId) return; const dx = e.clientX - bountyDrag.x, dy = e.clientY - bountyDrag.y; if (Math.hypot(dx, dy) > 6) bountyDrag.moved = true; if (!bountyDrag.moved) return; const rect = bountyMap.getBoundingClientRect(); bountyCamera.x = bountyDrag.camera.x - dx * bountyDrag.camera.w / rect.width; bountyCamera.y = bountyDrag.camera.y - dy * bountyDrag.camera.h / rect.height; applyBountyCamera(); });
+  bountyMap.addEventListener('pointerup', e => {
+    const action = bountyDrag; bountyDrag = null;
+    if (!action || action.id !== e.pointerId || action.moved || !placingBounty) return;
+    const point = bountyMap.createSVGPoint(); point.x = e.clientX; point.y = e.clientY; const transform = bountyMap.getScreenCTM(); if (!transform) return; const local = point.matrixTransform(transform.inverse());
+    if (local.x < 0 || local.x > 1080 || local.y < 0 || local.y > 665) return;
+    const id = placingBounty, name = bountyData.find(b => b[0] === id)[1];
+    if (!tracker.locations[id] || typeof tracker.locations[id] !== 'object') tracker.locations[id] = {};
+    tracker.locations[id].pin = { x: local.x, y: local.y }; placingBounty = null;
+    const saved = save(); get('cancelBountyPlacement').hidden = true; bountyMap.classList.remove('placing-marker');
+    get('bountyPlacementStatus').textContent = saved ? 'Saved start marker for ' + name + '.' : 'Marker is available in this session; browser storage is unavailable.'; render();
+  });
+  for (const event of ['pointercancel', 'lostpointercapture']) bountyMap.addEventListener(event, () => { bountyDrag = null; });
   function live() {
     get('mapTimerClock').textContent = get('clock').textContent;
     get('mapTimerLabel').textContent = get('status').textContent + ' · ' + get('label').textContent;
