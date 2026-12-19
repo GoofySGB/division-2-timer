@@ -137,7 +137,7 @@
   function renderBountyPins() {
     const layer = get('bountyStartPins'); layer.replaceChildren();
     bountyData.forEach(([id, name], index) => {
-      const pin = tracker.locations[id]?.pin; if (!validBountyPin(pin)) return;
+      const pin = tracker.locations[id]?.streetPin; if (!validBountyPin(pin)) return;
       const group = svg('g', { transform: `translate(${pin.x} ${pin.y})`, role: 'button', tabindex: 0, 'aria-label': 'Saved bounty start B' + (index + 1) + ': ' + name, 'data-bounty-pin': id, class: 'map-pin' });
       group.append(svg('circle', { r: 20, fill: tracker.bounties[id] ? '#205235' : '#edbe5f', stroke: '#fff', 'stroke-width': 2 }));
       group.append(svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: tracker.bounties[id] ? '#c5fbd4' : '#101416', 'font-size': 13, 'font-weight': 700, 'pointer-events': 'none' }, 'B' + (index + 1)));
@@ -172,7 +172,7 @@
       const place = document.createElement('button'); place.textContent = 'Mark start on map';
       place.addEventListener('click', () => { placingBounty = id; get('bountyPlacementStatus').textContent = 'Tap the map at the confirmed start of ' + name + '. Drag to pan, or cancel.'; get('cancelBountyPlacement').hidden = false; get('bountyStartMap').classList.add('placing-marker'); get('bountyStartMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
       actions.append(place);
-      if (validBountyPin(saved.pin)) { const clear = document.createElement('button'); clear.textContent = 'Remove start marker'; clear.addEventListener('click', () => { delete tracker.locations[id].pin; save(); render(); }); actions.append(clear); }
+      if (validBountyPin(saved.streetPin)) { const clear = document.createElement('button'); clear.textContent = 'Remove start marker'; clear.addEventListener('click', () => { delete tracker.locations[id].streetPin; save(); render(); }); actions.append(clear); }
       card.append(actions); directory.append(card);
     }
   }
@@ -218,7 +218,7 @@
     if (local.x < 0 || local.x > 1080 || local.y < 0 || local.y > 665) return;
     const id = placingBounty, name = bountyData.find(b => b[0] === id)[1];
     if (!tracker.locations[id] || typeof tracker.locations[id] !== 'object') tracker.locations[id] = {};
-    tracker.locations[id].pin = { x: local.x, y: local.y }; placingBounty = null;
+    tracker.locations[id].streetPin = { x: local.x, y: local.y }; placingBounty = null;
     const saved = save(); get('cancelBountyPlacement').hidden = true; bountyMap.classList.remove('placing-marker');
     get('bountyPlacementStatus').textContent = saved ? 'Saved start marker for ' + name + '.' : 'Marker is available in this session; browser storage is unavailable.'; render();
   });
