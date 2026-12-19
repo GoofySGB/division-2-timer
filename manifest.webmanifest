@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Freeze Storm Timer",
-  "short_name": "Freeze Storm",
+  "name": "Division 2 Weather Timer",
+  "short_name": "Division 2",
   "description": "Repeating Division 2 rain, fog, and heavy storm timer.",
   "start_url": "/",
   "scope": "/",

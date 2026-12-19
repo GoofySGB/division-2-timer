@@ -1,6 +1,6 @@
-# Freeze Storm Timer — Polar Light
+# Division 2 — Polar Light Weather Timer
 
-[Open the timer](https://goofysgb.github.io/blood-storm-timer/)
+[Open the timer](https://goofysgb.github.io/division-2/)
 
 A browser-based, manually synchronized Division 2 timer for desktop and mobile.
 
