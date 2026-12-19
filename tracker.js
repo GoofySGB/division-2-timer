@@ -25,6 +25,20 @@
     shipment: { district: 'Financial District', time: 495 },
     cash: { district: 'Financial District', time: 682 }
   };
+  const travelPoints = [
+    { id: 'T1', name: 'Residential Building', kind: 'Safe house', district: 'Two Bridges', x: 934 * 1080 / 1400, y: 336 * 665 / 1009 },
+    { id: 'T2', name: 'D-Railed', kind: 'Control point', district: 'Two Bridges', x: 1134 * 1080 / 1400, y: 296 * 665 / 1009 },
+    { id: 'T3', name: 'The Food Bank', kind: 'Safe house', district: 'Financial District', x: 664 * 1080 / 1400, y: 676 * 665 / 1009 },
+    { id: 'T4', name: 'Celebration Hotel', kind: 'Control point', district: 'Financial District', x: 562 * 1080 / 1400, y: 726 * 665 / 1009 }
+  ];
+  function travelAdvice(id) {
+    const pin = tracker.locations[id]?.streetPin;
+    if (validBountyPin(pin)) {
+      const nearest = [...travelPoints].sort((a, b) => Math.hypot(a.x - pin.x, a.y - pin.y) - Math.hypot(b.x - pin.x, b.y - pin.y))[0];
+      return 'Closest listed travel point to your saved start: ' + nearest.id + ' · ' + nearest.name + ' (' + nearest.kind + '). Approximate straight-line comparison; check your in-game route.';
+    }
+    return 'Travel options in this district: ' + travelPoints.filter(p => p.district === bountyGuide[id].district).map(p => p.id + ' · ' + p.name + ' (' + p.kind + ')').join(' or ') + '. Follow the active bounty marker from there; closest entrance is not verified.';
+  }
   const cacheData = [
     ['ravenous', 'Ravenous', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
     ['steel', 'Steel & Sons', 'Bounty-chain target: Jökull · Key source: Polar Light bounties · Featured Exotic cache'],
@@ -136,9 +150,19 @@
   function validBountyPin(pin) { return pin && Number.isFinite(pin.x) && Number.isFinite(pin.y) && pin.x >= 0 && pin.x <= 1080 && pin.y >= 0 && pin.y <= 665; }
   function renderBountyPins() {
     const layer = get('bountyStartPins'); layer.replaceChildren();
+    for (const p of travelPoints) {
+      const group = svg('g', { transform: `translate(${p.x} ${p.y})`, 'aria-label': p.id + ': ' + p.name + ' ' + p.kind });
+      group.append(svg('rect', { x: -16, y: -16, width: 32, height: 32, rx: 5, fill: p.kind === 'Safe house' ? '#72d6ff' : '#a1efa8', stroke: '#101416', 'stroke-width': 2 }));
+      group.append(svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#101416', 'font-size': 12, 'font-weight': 700 }, p.id));
+      group.append(svg('title', {}, p.name + ' · ' + p.kind)); layer.append(group);
+    }
     bountyData.forEach(([id, name], index) => {
-      const pin = tracker.locations[id]?.streetPin; if (!validBountyPin(pin)) return;
-      const group = svg('g', { transform: `translate(${pin.x} ${pin.y})`, role: 'button', tabindex: 0, 'aria-label': 'Saved bounty start B' + (index + 1) + ': ' + name, 'data-bounty-pin': id, class: 'map-pin' });
+      const savedPin = tracker.locations[id]?.streetPin;
+      const exact = validBountyPin(savedPin);
+      const pin = exact ? savedPin : (id === 'spark' ? { x: 690, y: 282 } : id === 'shipment' ? { x: 330, y: 455 } : { x: 410, y: 505 });
+      const group = svg('g', { transform: `translate(${pin.x} ${pin.y})`, role: 'button', tabindex: 0, 'aria-label': (exact ? 'Saved bounty start B' : 'Bounty district B') + (index + 1) + ': ' + name, 'data-bounty-pin': id, class: 'map-pin' });
+      if (!exact) group.append(svg('circle', { r: 31, fill: 'none', stroke: '#edbe5f', 'stroke-dasharray': '4 4', 'stroke-width': 2 }));
+      group.append(svg('title', {}, exact ? name + ' · your saved start' : name + ' · district only, not an exact entrance'));
       group.append(svg('circle', { r: 20, fill: tracker.bounties[id] ? '#205235' : '#edbe5f', stroke: '#fff', 'stroke-width': 2 }));
       group.append(svg('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: tracker.bounties[id] ? '#c5fbd4' : '#101416', 'font-size': 13, 'font-weight': 700, 'pointer-events': 'none' }, 'B' + (index + 1)));
       group.addEventListener('click', e => { e.stopPropagation(); get('bounty-card-' + id).scrollIntoView({ behavior: 'smooth', block: 'center' }); });
@@ -159,7 +183,8 @@
       const text = document.createElement('span'); text.textContent = 'Completed'; completion.append(check, text);
       const source = document.createElement('a'); source.href = 'https://www.youtube.com/watch?v=6x5nEtmuC8U&t=' + bountyGuide[id].time + 's'; source.target = '_blank'; source.rel = 'noopener'; source.textContent = 'GCROCK guide · ' + bountyGuide[id].district;
       const locationHelp = document.createElement('p'); locationHelp.className = 'map-help'; locationHelp.append(source);
-      card.append(title, help, locationHelp, completion);
+      const travel = document.createElement('p'); travel.className = 'map-help'; travel.textContent = travelAdvice(id);
+      card.append(title, help, locationHelp, travel, completion);
       const saved = tracker.locations[id] && typeof tracker.locations[id] === 'object' ? tracker.locations[id] : {};
       for (const [key, labelText, placeholder] of [['district', 'Assigned district', 'e.g. Financial District'], ['landmark', 'Location / landmark', 'Street, building, or entrance from your bounty marker'], ['coordinates', 'In-game coordinates', 'Copy the coordinates shown in your game'], ['notes', 'Route notes', 'Entrance, nearby fast-travel point, or other details']]) {
         const label = document.createElement('label'); label.textContent = labelText;
