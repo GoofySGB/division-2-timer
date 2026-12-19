@@ -31,3 +31,5 @@ body[data-weather="cooldown"] #clock{color:#f2f5f7}body[data-weather="freeze"] #
 .weather-art{width:150px;flex:0 0 150px;line-height:0}.weather-art img{width:100%;height:auto}.blizzard-art{display:none}body[data-weather="freeze"] .clear-art{display:none}body[data-weather="freeze"] .blizzard-art{display:block}@media(max-width:420px){.weather-current{flex-direction:row;align-items:center}.weather-art{width:100px;flex-basis:100px}}
 
 .weather-current strong{font-size:clamp(20px,2.2vw,24px);line-height:1.25;flex:1;min-width:0}.weather p{font-size:15px;line-height:1.6;margin:12px 0 0}.weather .eyebrow{font-size:11px}.weather #weatherFade{font-size:11px;line-height:1.5;text-align:right}.weather>.row{flex-wrap:wrap;gap:8px}.weather-current{margin-top:12px}@media(max-width:420px){.weather-current strong{font-size:20px}.weather p{font-size:14px}}
+
+#weatherDescription:empty{display:none}
