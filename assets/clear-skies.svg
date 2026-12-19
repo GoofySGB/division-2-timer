@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" fill="none">
 <title>Clear skies and light fog</title>
-<circle cx="112" cy="39" r="31" fill="#66d9ff" opacity=".06"/>
-<g stroke="#dceff7" stroke-width="2.5" stroke-linecap="round"><circle cx="112" cy="36" r="16" fill="#dceff7" fill-opacity=".08"/><path d="M112 9V4m0 64v-5m27-27h5m-64 0h5m46-19 4-4m-46 46 4-4m38 0 4 4M89 13l4 4"/></g>
-<path d="M35 67a14 14 0 0 1 0-28 21 21 0 0 1 39-4 16 16 0 0 1 9 32H35Z" fill="#172930" stroke="#91d7ec" stroke-width="2.5" stroke-linejoin="round"/>
-<g stroke="#9eb7c1" stroke-width="2" stroke-linecap="round" opacity=".6"><path d="M28 79h91M45 88h101M112 68h33"/></g>
+<style>
+.sun{transform-origin:112px 36px;animation:sun-turn 30s linear infinite}.cloud{animation:cloud-drift 7s ease-in-out infinite alternate}.fog{animation:fog-drift 5s ease-in-out infinite alternate}.glow{animation:sun-glow 4s ease-in-out infinite alternate}
+@keyframes sun-turn{to{transform:rotate(360deg)}}@keyframes cloud-drift{from{transform:translateX(-5px)}to{transform:translateX(7px)}}@keyframes fog-drift{from{transform:translateX(5px);opacity:.35}to{transform:translateX(-7px);opacity:.7}}@keyframes sun-glow{from{opacity:.04}to{opacity:.14}}
+@media(prefers-reduced-motion:reduce){.sun,.cloud,.fog,.glow{animation:none}}
+</style>
+<circle class="glow" cx="112" cy="39" r="31" fill="#66d9ff" opacity=".06"/>
+<g class="sun" stroke="#dceff7" stroke-width="2.5" stroke-linecap="round"><circle cx="112" cy="36" r="16" fill="#dceff7" fill-opacity=".08"/><path d="M112 9V4m0 64v-5m27-27h5m-64 0h5m46-19 4-4m-46 46 4-4m38 0 4 4M89 13l4 4"/></g>
+<path class="cloud" d="M35 67a14 14 0 0 1 0-28 21 21 0 0 1 39-4 16 16 0 0 1 9 32H35Z" fill="#172930" stroke="#91d7ec" stroke-width="2.5" stroke-linejoin="round"/>
+<g class="fog" stroke="#9eb7c1" stroke-width="2" stroke-linecap="round" opacity=".6"><path d="M28 79h91M45 88h101M112 68h33"/></g>
 </svg>

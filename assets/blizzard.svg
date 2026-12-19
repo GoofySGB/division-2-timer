@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 100" fill="none">
 <title>Blizzard with wind and snow</title>
+<style>
+.cloud{animation:storm-cloud 3s ease-in-out infinite alternate}.wind{animation:gust 1.8s ease-in-out infinite}.snow{animation:snowfall 2.4s linear infinite}.sleet{animation:snowfall 1.5s linear infinite;animation-delay:-.7s}
+@keyframes storm-cloud{from{transform:translateX(-3px)}to{transform:translateX(4px)}}@keyframes gust{0%,100%{transform:translateX(-5px);opacity:.45}50%{transform:translateX(4px);opacity:1}}@keyframes snowfall{0%{transform:translate(5px,-9px);opacity:0}20%,75%{opacity:1}100%{transform:translate(-10px,12px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cloud,.wind,.snow,.sleet{animation:none}}
+</style>
 <ellipse cx="89" cy="43" rx="68" ry="35" fill="#66d9ff" opacity=".05"/>
-<path d="M43 48a15 15 0 0 1 0-30 21 21 0 0 1 40-2 17 17 0 0 1 12 32H43Z" fill="#1b3541" stroke="#66d9ff" stroke-width="2.5" stroke-linejoin="round"/>
-<g stroke="#66d9ff" stroke-width="2.5" stroke-linecap="round"><path d="M103 33h32c15 0 15-18 2-18-6 0-9 4-9 7M95 46h51c16 0 16 19 3 19-5 0-9-4-9-8M110 77h27M25 71h15M24 85h40"/></g>
-<g stroke="#c9f3ff" stroke-width="1.8" stroke-linecap="round"><path d="M60 58v18m-8-13 16 8m-16 0 16-8M91 75v18m-8-13 16 8m-16 0 16-8M119 53v14m-6-10 12 6m-12 0 12-6"/></g>
-<path d="m35 55-3 5m47-4-3 5m-4 22-3 5m41-14-3 5" stroke="#8be3ff" stroke-width="2" stroke-linecap="round"/>
+<path class="cloud" d="M43 48a15 15 0 0 1 0-30 21 21 0 0 1 40-2 17 17 0 0 1 12 32H43Z" fill="#1b3541" stroke="#66d9ff" stroke-width="2.5" stroke-linejoin="round"/>
+<g class="wind" stroke="#66d9ff" stroke-width="2.5" stroke-linecap="round"><path d="M103 33h32c15 0 15-18 2-18-6 0-9 4-9 7M95 46h51c16 0 16 19 3 19-5 0-9-4-9-8M110 77h27M25 71h15M24 85h40"/></g>
+<g class="snow" stroke="#c9f3ff" stroke-width="1.8" stroke-linecap="round"><path d="M60 58v18m-8-13 16 8m-16 0 16-8M91 75v18m-8-13 16 8m-16 0 16-8M119 53v14m-6-10 12 6m-12 0 12-6"/></g>
+<path class="sleet" d="m35 55-3 5m47-4-3 5m-4 22-3 5m41-14-3 5" stroke="#8be3ff" stroke-width="2" stroke-linecap="round"/>
 </svg>
