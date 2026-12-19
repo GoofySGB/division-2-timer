@@ -25,3 +25,5 @@
 .bounty-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.bounty-card-actions button{font-size:11px;padding:10px 12px}.coordinate-map svg.placing-marker{cursor:crosshair}
 
 .alerts select{display:block;margin-top:6px;max-width:100%;background:#101618;color:#e5e8e9;border:1px solid #42494c;border-radius:3px;padding:8px}.alerts input[type="range"]{display:block;width:170px;margin-top:9px}.alerts output{margin-left:8px;color:#72d6ff}
+
+body[data-weather="cooldown"]{--orange:#f2f5f7;--accent:#f2f5f7}body[data-weather="freeze"]{--orange:#66d9ff;--accent:#66d9ff}
