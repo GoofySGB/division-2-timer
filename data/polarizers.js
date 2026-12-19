@@ -1,51 +1,69 @@
 const POLARIZERS = [
   {
     "id": 1,
-    "district": "Battery Park / border",
+    "district": "Financial District",
     "name": "Empire Autumn Hotel",
     "x": -18,
     "y": -39,
-    "hint": "Pine Street pillar"
+    "hint": "Pine Street pillar",
+    "mapId": 15,
+    "mapLeft": 41.75925925925926,
+    "mapTop": 62.255639097744364
   },
   {
     "id": 2,
-    "district": "Battery Park / border",
+    "district": "Battery Park",
     "name": "Trinity",
     "x": -477,
     "y": 6,
-    "hint": "Joseph P. Ward Street fence"
+    "hint": "Joseph P. Ward Street fence",
+    "mapId": 16,
+    "mapLeft": 28.240740740740737,
+    "mapTop": 59.69924812030075
   },
   {
     "id": 3,
-    "district": "Battery Park / border",
+    "district": "Battery Park",
     "name": "Waterfront",
     "x": -610,
     "y": -123,
-    "hint": "Little West Street display"
+    "hint": "Little West Street display",
+    "mapId": 17,
+    "mapLeft": 24.444444444444443,
+    "mapTop": 65.5639097744361
   },
   {
     "id": 4,
-    "district": "Battery Park / border",
+    "district": "Battery Park",
     "name": "Christmas market",
     "x": -442,
     "y": -392,
-    "hint": "State Street outer wall"
+    "hint": "State Street outer wall",
+    "mapId": 19,
+    "mapLeft": 29.814814814814817,
+    "mapTop": 77.29323308270676
   },
   {
     "id": 5,
-    "district": "Battery Park / border",
+    "district": "Battery Park",
     "name": "Peter Minuit Plaza",
     "x": -405,
     "y": -625,
-    "hint": "Parked bus"
+    "hint": "Parked bus",
+    "mapId": 20,
+    "mapLeft": 31.01851851851852,
+    "mapTop": 88.87218045112782
   },
   {
     "id": 6,
-    "district": "Battery Park / border",
+    "district": "Battery Park",
     "name": "Whitehall Building",
     "x": -546,
     "y": -224,
-    "hint": "Washington Street planters"
+    "hint": "Washington Street planters",
+    "mapId": 18,
+    "mapLeft": 26.481481481481485,
+    "mapTop": 70.52631578947368
   },
   {
     "id": 7,
@@ -53,7 +71,10 @@ const POLARIZERS = [
     "name": "Celebration Hotel",
     "x": -112,
     "y": -218,
-    "hint": "Exchange Place arch"
+    "hint": "Exchange Place arch",
+    "mapId": 14,
+    "mapLeft": 42.129629629629626,
+    "mapTop": 69.32330827067669
   },
   {
     "id": 8,
@@ -61,7 +82,10 @@ const POLARIZERS = [
     "name": "Food Bank north",
     "x": 276,
     "y": -107,
-    "hint": "Fletcher Street scaffolding"
+    "hint": "Fletcher Street scaffolding",
+    "mapId": 12,
+    "mapLeft": 50.37037037037037,
+    "mapTop": 64.51127819548871
   },
   {
     "id": 9,
@@ -69,7 +93,10 @@ const POLARIZERS = [
     "name": "Maiden Lane",
     "x": 143,
     "y": 5,
-    "hint": "Alley dumpster"
+    "hint": "Alley dumpster",
+    "mapId": 11,
+    "mapLeft": 46.111111111111114,
+    "mapTop": 59.3984962406015
   },
   {
     "id": 10,
@@ -77,7 +104,10 @@ const POLARIZERS = [
     "name": "Food Bank south",
     "x": 282,
     "y": -273,
-    "hint": "Pine Street van"
+    "hint": "Pine Street van",
+    "mapId": 13,
+    "mapLeft": 50.55555555555556,
+    "mapTop": 72.18045112781954
   },
   {
     "id": 11,
@@ -85,7 +115,10 @@ const POLARIZERS = [
     "name": "Municipal Building",
     "x": 492,
     "y": 581,
-    "hint": "Hand sculpture arch"
+    "hint": "Hand sculpture arch",
+    "mapId": 1,
+    "mapLeft": 56.481481481481474,
+    "mapTop": 32.33082706766917
   },
   {
     "id": 12,
@@ -93,7 +126,10 @@ const POLARIZERS = [
     "name": "Supreme Court",
     "x": 698,
     "y": 730,
-    "hint": "Worth Street lower passage"
+    "hint": "Worth Street lower passage",
+    "mapId": 2,
+    "mapLeft": 62.5,
+    "mapTop": 25.263157894736842
   },
   {
     "id": 13,
@@ -101,7 +137,10 @@ const POLARIZERS = [
     "name": "Bayard Street",
     "x": 957,
     "y": 869,
-    "hint": "Shutter behind truck"
+    "hint": "Shutter behind truck",
+    "mapId": 3,
+    "mapLeft": 69.9074074074074,
+    "mapTop": 18.947368421052634
   },
   {
     "id": 14,
@@ -109,7 +148,10 @@ const POLARIZERS = [
     "name": "Brooklyn Bridge",
     "x": 480,
     "y": 419,
-    "hint": "Frankfort Street stone arch"
+    "hint": "Frankfort Street stone arch",
+    "mapId": 10,
+    "mapLeft": 56.111111111111114,
+    "mapTop": 40.0
   },
   {
     "id": 15,
@@ -117,7 +159,10 @@ const POLARIZERS = [
     "name": "North High School",
     "x": 998,
     "y": 286,
-    "hint": "Catherine Slip pillar"
+    "hint": "Catherine Slip pillar",
+    "mapId": 8,
+    "mapLeft": 71.11111111111111,
+    "mapTop": 46.015037593984964
   },
   {
     "id": 16,
@@ -125,7 +170,10 @@ const POLARIZERS = [
     "name": "Bridge Christmas market",
     "x": 822,
     "y": 234,
-    "hint": "Kiosk east of bridge"
+    "hint": "Kiosk east of bridge",
+    "mapId": 9,
+    "mapLeft": 66.48148148148148,
+    "mapTop": 49.32330827067669
   },
   {
     "id": 17,
@@ -133,7 +181,10 @@ const POLARIZERS = [
     "name": "Knickerbocker Village",
     "x": 1192,
     "y": 427,
-    "hint": "Monroe Street steps"
+    "hint": "Monroe Street steps",
+    "mapId": 7,
+    "mapLeft": 76.57407407407408,
+    "mapTop": 39.69924812030075
   },
   {
     "id": 18,
@@ -141,7 +192,10 @@ const POLARIZERS = [
     "name": "Madison & Market",
     "x": 1284,
     "y": 506,
-    "hint": "Building archway"
+    "hint": "Building archway",
+    "mapId": 6,
+    "mapLeft": 79.07407407407408,
+    "mapTop": 35.6390977443609
   },
   {
     "id": 19,
@@ -149,7 +203,10 @@ const POLARIZERS = [
     "name": "D-Railed",
     "x": 1195,
     "y": 633,
-    "hint": "Henry Street courtyard"
+    "hint": "Henry Street courtyard",
+    "mapId": 5,
+    "mapLeft": 76.94444444444444,
+    "mapTop": 30.526315789473685
   },
   {
     "id": 20,
@@ -157,6 +214,9 @@ const POLARIZERS = [
     "name": "Catherine & East Broadway",
     "x": 1023,
     "y": 635,
-    "hint": "Shop shutter"
+    "hint": "Shop shutter",
+    "mapId": 4,
+    "mapLeft": 71.85185185185186,
+    "mapTop": 29.774436090225564
   }
 ];

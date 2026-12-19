@@ -34,7 +34,7 @@ A separate two-minute warning timer counts down within the final two minutes bef
 
 ## Map & checklist tab
 
-- Interactive coordinate map for 20 Polarizers, with district filters, zoom/pan, selectable pins, location hints, and collection checkboxes. This is a schematic coordinate map, not a street-map screenshot; coordinates use the approximate in-game menu coordinate system.
+- Actual Division 2 Lower Manhattan map showing 20 Polarizers, with district filters, zoom/pan, selectable pins, location hints, and collection checkboxes. Approximate in-game menu coordinates remain listed beside each location.
 - Named bounty chain: Curious Spark → Frozen Shipment → Cold Cash.
 - Four Treasury Cache checkboxes labeled by featured Exotic: Ravenous, Steel & Sons, Vindicator, Prima Donna. Bounty and Treasury room locations depend on the active bounty, so no fixed pins are invented for them.
 - Checklist progress saves separately from timer state in the current browser on the current device. It is one shared checklist per browser, not automatic game/character tracking.
@@ -44,3 +44,11 @@ A separate two-minute warning timer counts down within the final two minutes bef
 Location reference: https://itemlevel.net/the-division-2-all-20-polarizer-locations/
 Bounty-name reference: https://cixgaming.com/articles/division-2-polar-light-polarizers/
 Official event rules and cache rewards: https://www.ubisoft.com/en-us/game/the-division/the-division-2/news-updates/3uzDeXIWYA8ppeSIcmr0md/tuy8s41-polar-light-event-central-park-updates-more
+
+## Actual Lower Manhattan map
+
+The map tab now displays the community-annotated Division 2 Lower Manhattan map (compiled by dognuttzz and lolol934). The original image and creator credits remain intact. Interactive collected/selected markers use location placements from DutchyRay's interactive map, matched to the existing menu-coordinate pairs. Display numbers now match the map's clockwise 1–20 route. Internal checklist IDs are unchanged so previously saved progress stays with the same location. Coordinates and location hints remain visible.
+
+Map and guide: https://www.reddit.com/r/thedivision/comments/1ynln4n/psa_the_division_2_complete_map_of_all_20/
+Marker-position reference: https://dutchyray.com/polarizers/
+Underlying game imagery © Ubisoft. Community map artwork credited to its creators; no authorship or exclusive rights claimed.
