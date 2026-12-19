@@ -17,7 +17,7 @@ test('resume is requested before asynchronous clip download and Web Audio plays'
  const x=setup();await x.run("speakWarning(120000,'The Freeze is starting.')");assert.ok(x.events.indexOf('resume')<x.events.indexOf('fetch'));assert.ok(x.events.includes('buffer-start'));assert.equal(x.players.length,0);assert.equal(x.elements.audioRetry.hidden,true);
 });
 test('decode failures fall back to the correct uploaded voice recording',async()=>{
- const x=setup({decodeFails:true});await x.run("speakWarning(120000,'Two minutes until The Freeze ends.')");assert.match(x.players[0].src,/two-end\.wav/);assert.equal(x.elements.audioRetry.hidden,true);
+ const x=setup({decodeFails:true});await x.run("speakWarning(120000,'Two minutes until The Freeze ends.')");assert.match(x.players[0].src,/two-end\.mp3/);assert.equal(x.elements.audioRetry.hidden,true);
 });
 test('explicit retry starts media playback immediately within the call',async()=>{
  const x=setup();const result=x.run("speakWarning(120000,'Two minutes until The Freeze starts.',true)");assert.ok(x.events.includes('media-play'));await result;assert.equal(x.contexts.length,0);
@@ -30,4 +30,12 @@ test('cancelled pending voice work does not fall back or show an error',async()=
 });
 test('closed audio contexts are recreated on the next gesture',()=>{
  const x=setup();x.run('unlock();audio.state="closed";unlock()');assert.equal(x.contexts.length,2);
+});
+
+test('the four uploaded custom recordings use their original MP3 files',()=>{
+ const x=setup();for(const name of ['storm-start','storm-end','two-start','two-end'])assert.match(x.run('voiceURL('+JSON.stringify(name)+')'),/\.mp3/);assert.match(x.run('voiceURL("less-end")'),/\.wav/);
+});
+
+test('alerts reuse the media player after the user has enabled it',async()=>{
+ const x=setup();x.run('preferMedia=true');await x.run('speakWarning(120000,"The Freeze is starting.")');assert.ok(x.events.includes('media-play'));assert.equal(x.contexts.length,0);
 });

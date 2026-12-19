@@ -15,13 +15,14 @@ function unlock(){try{
   if(navigator.userActivation?.isActive){const prime=audio.createBufferSource();prime.buffer=audio.createBuffer(1,1,audio.sampleRate);prime.connect(audio.destination);prime.onended=()=>prime.disconnect();prime.start()}
   prepareVoice().catch(()=>{});
 }catch{}}
-let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0,voicePlayer=null;
+let soundUntil=0,voiceReady=false,voiceSource=null,voiceRequest=0,voicePlayer=null,preferMedia=false;
 const voiceBuffers=new Map();
 function stopVoice(){if(voiceSource){try{voiceSource.stop()}catch{}voiceSource=null}if(voicePlayer){try{voicePlayer.pause();voicePlayer.currentTime=0}catch{}}}
+const voiceURL=name=>'assets/voice/'+name+(['storm-start','storm-end','two-start','two-end'].includes(name)?'.mp3?v=original-1':'.wav?v=custom-voice-3');
 function mediaVoice(name,request){
   if(request!==voiceRequest)return Promise.resolve(false);
-  voicePlayer ||= new Audio();voicePlayer.preload='auto';voicePlayer.setAttribute('playsinline','');
-  voicePlayer.pause();voicePlayer.src='assets/voice/'+name+'.wav?v=custom-voice-3';voicePlayer.volume=Math.min(1,Math.max(0,state.volume/100));
+  voicePlayer ||= $('voicePlayer')||new Audio();voicePlayer.preload='auto';voicePlayer.setAttribute('playsinline','');
+  voicePlayer.pause();voicePlayer.src=voiceURL(name);voicePlayer.volume=Math.min(1,Math.max(0,state.volume/100));
   // play() runs immediately when called by the explicit retry/test button.
   return audioTimeout(Promise.resolve(voicePlayer.play()),7000,'Voice playback blocked').then(()=>request===voiceRequest);
 }
@@ -60,7 +61,7 @@ async function beep(){
 function loadVoice(name){
   if(!audio)return Promise.reject(new Error('Audio is not enabled'));
   if(!voiceBuffers.has(name)){
-    const request=audioTimeout(fetch('assets/voice/'+name+'.wav?v=custom-voice-3').then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)),8000,'Voice download timed out').catch(error=>{voiceBuffers.delete(name);throw error});
+    const request=audioTimeout(fetch(voiceURL(name)).then(r=>{if(!r.ok)throw new Error('Voice download failed');return r.arrayBuffer()}).then(data=>audio.decodeAudioData(data)),8000,'Voice download timed out').catch(error=>{voiceBuffers.delete(name);throw error});
     voiceBuffers.set(name,request);
   }
   return voiceBuffers.get(name);
@@ -72,6 +73,7 @@ async function speakWarning(remaining=120000,phrase=null,direct=false){
   stopVoice();
   try{
     if(direct){if(await mediaVoice(name,request))audioOkay();return}
+    if(preferMedia){try{if(await mediaVoice(name,request)){voiceReady=true;audioOkay();return}}catch{}}
     unlock();if(!audio)throw new Error('Audio unavailable');
     const [buffer]=await Promise.all([loadVoice(name),audioTimeout(audio.resume(),3000,'Audio blocked')]);
     if(request!==voiceRequest)return;
@@ -98,7 +100,7 @@ $('settings').onsubmit=e=>{e.preventDefault();const cooldown=(Number($('dryMin')
 state.soundStyle=['blizzard','chime'].includes(state.soundStyle)?state.soundStyle:'blizzard';
 state.volume=Number.isFinite(state.volume)?Math.min(100,Math.max(0,state.volume)):100;
 $('alertVolume').value=state.volume;$('volumeValue').textContent=state.volume+'%';
-$('alertVolume').oninput=()=>{state.volume=Number($('alertVolume').value);$('volumeValue').textContent=state.volume+'%';save()};
+$('alertVolume').oninput=()=>{state.volume=Number($('alertVolume').value);$('volumeValue').textContent=state.volume+'%';if(voicePlayer)voicePlayer.volume=state.volume/100;save()};
 state.voiceWarning=true;
 $('sound').checked=state.sound;
 $('sound').onchange=()=>{
@@ -113,6 +115,9 @@ for(const [id,phrase] of [
 ]) $(id).onclick=()=>{unlock();speakWarning(120000,phrase,true)};
 document.addEventListener('pointerup',()=>{if(state.sound&&(!audio||audio.state!=='running'))unlock()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.sound)unlock()});
+voicePlayer=$('voicePlayer');voicePlayer.volume=state.volume/100;
+$('voicePlayer').addEventListener('play',()=>{preferMedia=true;state.sound=true;$('sound').checked=true;save();audioOkay()});
+$('voicePlayer').addEventListener('error',()=>audioProblem());
 $('audioRetry').onclick=()=>{state.sound=true;$('sound').checked=true;save();$('audioStatus').textContent='Testing the two-minute start voice alert…';speakWarning(120000,'Two minutes until The Freeze starts.',true)};
 notificationOn=!!state.notifications&&'Notification' in window&&Notification.permission==='granted';
 $('notifications').checked=notificationOn;
